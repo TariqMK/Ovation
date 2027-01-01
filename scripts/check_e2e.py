@@ -1,0 +1,215 @@
+"""Opens the real window with invented data and uses it like a person would.
+
+Run: .venv/bin/python scripts/check_e2e.py [folder for the exported images]
+Your own lists are never touched: it works in a temporary folder and goes online for nothing.
+"""
+
+import io
+import json
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from ovation import search, store, window
+
+FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
+results: list[tuple[bool, str]] = []
+offline = False
+
+HELPERS = """
+window.T={q:s=>document.querySelector(s),a:s=>[...document.querySelectorAll(s)],w:ms=>new Promise(r=>setTimeout(r,ms)),
+ async until(f,n=120){for(let i=0;i<n;i++){if(f())return true;await T.w(50)}return false},
+ type(e,v){e.focus();e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},
+ key(e,k,x={}){e.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true,...x}))},
+ ptr(e,t,x,y){e.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,clientX:x,clientY:y,button:0}))},
+ titles:()=>T.a('.row[data-id] b').map(b=>b.textContent),
+ async add(q){T.type(T.q('#q'),q);await T.until(()=>T.q('.res:not(:disabled)'));T.key(T.q('#q'),'Enter');await T.until(()=>!T.a('.row small').some(s=>/Getting/.test(s.textContent)))}};
+"""
+
+
+def check(name: str, ok) -> None:
+    results.append((bool(ok), name))
+    print(("pass " if ok else "FAIL ") + name, flush=True)
+
+
+def js(win, code: str, wait: float = 60):
+    """Run async code in the page and return its result."""
+    key = f"r{time.monotonic_ns()}"
+    win.evaluate_js(
+        f"window.{key}=null;(async()=>{{{code}}})().then(v=>window.{key}={{v}},e=>window.{key}={{e:String(e)+(e.stack||'')}});0"
+    )
+    end = time.monotonic() + wait
+    while time.monotonic() < end:
+        got = win.evaluate_js(f"window.{key}&&JSON.stringify(window.{key})")
+        if got:
+            got = json.loads(got)
+            if "e" in got:
+                raise RuntimeError(got["e"])
+            return got.get("v")
+        time.sleep(0.03)
+    raise TimeoutError(code[:120])
+
+
+def fake_get(url, headers=None):
+    if offline:
+        raise search.SearchError("offline")
+    if "search.json" in url:
+        word = url.split("q=")[1].split("&")[0].replace("+", " ")
+        n = sum(map(ord, word))
+        return json.dumps(
+            {"docs": [{"key": f"/works/OL{n}W", "title": word, "author_name": ["Ines Marrow"], "cover_i": n}]}
+        ).encode()
+    if "editions.json" in url:
+        return json.dumps({"entries": [{"covers": [501, 502]}, {"covers": [-1]}]}).encode()
+    n = int("".join(c for c in url.split("/id/")[1].split("-")[0]))
+    out = io.BytesIO()
+    Image.new("RGB", (400, 600), (n * 37 % 255, n * 71 % 255, n * 13 % 255)).save(out, "JPEG")
+    return out.getvalue()
+
+
+def steps(win, folder: Path, out: Path) -> None:
+    global offline
+    ready = "return await T.until(()=>document.documentElement.dataset.ready)"
+    win.evaluate_js(HELPERS + "0")
+    check("window opens", js(win, ready))
+
+    def saved():
+        js(win, "await ovation.settled()")
+        return [json.loads(p.read_text()) for p in sorted((folder / "lists").glob("*.json"))]
+
+    check("empty app writes no list", not saved())
+    js(win, "T.type(T.q('#title'),'My best of 2026')")
+    words = ["Salt Garden", "Night Ferry", "Small Weather", "Tin Moon", "Orchard Ledger", "Nine Rooms", "Kestrel"]
+    words += ["Halogen", "Marguerite", "Glass Tide", "Late Harbour", "Paper Lantern"]
+    for w in words:
+        js(win, f"await T.add({w!r})")
+    got = saved()
+    check("12 searched items saved to disk", len(got) == 1 and [i["title"] for i in got[0]["items"]] == words)
+    check("covers saved to disk", all((folder / "covers" / i["cover"]).exists() for i in got[0]["items"]))
+    js(win, "await ovation.idle()")
+    check("image uses the top 10", js(win, "return T.a('.view .cover').length") == 10)
+    check("divider before item 11", js(win, "return T.q('.rest').nextElementSibling.querySelector('b').textContent") == "Late Harbour")
+    js(win, "T.type(T.q('#q'),'salt garden');await T.w(600)")
+    js(win, "T.type(T.q('#q'),'Salt Garden');await T.until(()=>T.q('.res'))")
+    check("item already in the list is marked", js(win, "return !!T.q('.res:disabled')"))
+    offline = True
+    js(win, "T.type(T.q('#q'),'Anything else');await T.until(()=>/No connection/.test(T.q('.pop').textContent))")
+    check("no connection is explained", "No connection" in js(win, "return T.q('.pop').textContent"))
+    js(win, "T.key(T.q('#q'),'Enter');T.type(T.q('[data-f=creator]'),'By hand');T.q('[data-a=edit][aria-expanded=true]').click()")
+    offline = False
+    check("added by hand while offline", saved()[0]["items"][-1]["creator"] == "By hand")
+
+    # Order
+    js(
+        win,
+        """T.q('.rows').scrollTop=0;const r=T.a('.row[data-id] .r'),p=i=>{const q=r[i].getBoundingClientRect();return[q.left+150,q.top+q.height*.3]};
+        const[x,y]=p(0),[,y2]=p(3);T.ptr(r[0],'pointerdown',x,y);T.ptr(window,'pointermove',x,y+20);T.ptr(window,'pointermove',x,y2);await T.w(60);T.ptr(window,'pointerup',x,y2)""",
+    )
+    order = [i["title"] for i in saved()[0]["items"]]
+    check("drag moves number 1 to 3", order[:4] == ["Night Ferry", "Small Weather", "Salt Garden", "Tin Moon"])
+    js(win, "await T.w(20);T.q('#undo').click()")
+    check("undo is saved too", saved()[0]["items"][0]["title"] == "Salt Garden")
+    js(win, "T.key(T.q('.grip'),'ArrowDown')")
+    check("arrow key moves an item", saved()[0]["items"][1]["title"] == "Salt Garden")
+    js(win, "T.q('#undo').click();T.q('[data-t=\"-1\"]').click();await ovation.idle()")
+    check("fewer items on the image", js(win, "return T.a('.view .cover').length") == 9 and saved()[0]["top"] == 9)
+    js(win, "T.q('[data-t=\"1\"]').click()")
+
+    # Covers
+    js(win, "T.q('[data-a=edit]').click();T.q('[data-a=cover]').click();await T.until(()=>T.a('.covers button').length==4)")
+    before = saved()[0]["items"][0]["cover"]
+    js(win, "T.a('.covers button')[2].click();T.q('[data-usecover]').click();await T.until(()=>!T.q('#dlg').open)")
+    check("another edition's cover is used", saved()[0]["items"][0]["cover"] not in (None, before))
+    js(
+        win,
+        """T.q('[data-a=cover]').click();const c=document.createElement('canvas');c.width=300;c.height=300;const g=c.getContext('2d');g.fillStyle='#c33';g.fillRect(0,0,300,300);
+        const b=await new Promise(r=>c.toBlob(r)),d=new DataTransfer();d.items.add(new File([b],'mine.png',{type:'image/png'}));
+        document.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:d}));await T.until(()=>/Yours/.test(T.q('.covers').textContent));T.q('[data-usecover]').click();await T.until(()=>!T.q('#dlg').open)""",
+    )
+    check("own image dropped in as a cover", saved()[0]["items"][0]["r"] == 1)
+    js(win, "T.q('#undo').click();T.q('#undo').click()")
+
+    # Export
+    for design, ground in (("headliner", "cover"), ("full-house", "light")):
+        js(win, f"T.q('[data-d={design}]').click();T.q('[data-g={ground}]').click();T.type(T.q('#title'),'{design} 2026');T.q('#export').click()")
+        js(win, "for(const b of T.a('[data-x]'))if(b.getAttribute('aria-checked')!='true')T.q(`[data-x=${b.dataset.x}]`).click()")
+        js(win, "T.q('[data-save]').click();if(!await T.until(()=>/images saved/.test(T.q('#dlg').textContent),600))throw T.q('#dlg').textContent;T.q('[data-close]').click()")
+        sizes = {p.stem.split("-")[-1]: Image.open(p).size for p in out.glob(f"{design}-2026-*.png")}
+        want = {"portrait": (1080, 1350), "tall": (1080, 1440), "square": (1080, 1080)}
+        want |= {"story": (1080, 1920), "pin": (1000, 1500), "wide": (1920, 1080)}
+        check(f"{design}: six images at the right sizes", sizes == want)
+
+    # Lists
+    js(win, "T.q('[data-m=duplicate]').click()")
+    check("duplicate is saved", len(saved()) == 2)
+    js(win, "T.q('[data-m=delete]').click();await T.until(()=>/Trash|Recycle/.test(T.q('.toast').textContent))")
+    check("delete goes to the Trash", len(saved()) == 1 and len(trash) == 1)
+    js(win, "T.q('.toast button').click();await T.until(()=>T.a('[data-l]').length==2)")
+    check("undo delete", len(saved()) == 2)
+    js(win, "T.type(T.q('#title'),'Typed just before closing')")
+    js(win, "await ovation.settled()")
+    titles = js(win, "return T.titles()")
+    win.evaluate_js("location.reload()")
+    time.sleep(1)
+    win.evaluate_js(HELPERS + "0")
+    js(win, ready)
+    check("reopening shows the same list", js(win, "return T.q('#title').value") == "Typed just before closing" and js(win, "return T.titles()") == titles)
+
+    # Settings and looks
+    js(win, "T.q('#set').click();T.type(T.q('#key'),'abc');T.q('[data-key-save]').click();await T.until(()=>/Key saved/.test(T.q('#keymsg').textContent));T.q('[data-key-remove]').click();await T.until(()=>/removed/.test(T.q('#keymsg').textContent));T.q('[data-close]').click()")
+    check("film key saved and removed", json.loads((folder / "settings.json").read_text())["tmdb_key"] == "")
+
+
+def layouts(win) -> None:
+    """Every sample list, design, size and count. A slow layout fails too: it would freeze typing."""
+    win.evaluate_js(HELPERS + "0")
+    js(win, "return await T.until(()=>document.documentElement.dataset.ready)")
+    fixtures = (FIXTURES / "covers.js").read_text() + ";" + (FIXTURES / "lists.js").read_text()
+    win.evaluate_js("(()=>{" + fixtures + ";window.SETS=SETS})();0")
+    bad = js(
+        win,
+        """const im=d=>({...d,img:d.svg?'data:image/svg+xml,'+encodeURIComponent(d.svg.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="${Math.round(400/d.r)}" `)):null,svg:null});
+        const out=[];let n=0,cut=0,max=0;await ovation.idle();for(const set of Object.keys(SETS)){const list=SETS[set]().map(im);for(const d of['headliner','full-house'])for(const size of['portrait','tall','square','story','pin','wide'])for(let k=3;k<=10;k++){
+        const t=performance.now(),r=await render({d,size,ground:['cover','dark','light'][k%3],list:list.slice(0,k),num:set!='unnumbered',head:set=='long_heading'?'The books and films that carried me through the long winter of 2025 into 2026':'My best of 2026'},T.q('#host'));n++;cut+=r.cut>0;max=Math.max(max,performance.now()-t);if(r.err.length)out.push([set,d,size,k,...r.err].join(' '))}}
+        T.q('#host').replaceChildren();return{n,cut,max:Math.round(max),out}""",
+        wait=150,
+    )
+    check(f"{bad['n']} layouts fit, {bad['cut']} with shortened text {bad['out'][:6]}", not bad["out"])
+    check(f"slowest layout {bad['max']} ms, under 1000", bad["max"] < 1000)
+
+
+trash: list[Path] = []
+
+
+def main() -> int:
+    with tempfile.TemporaryDirectory() as tmp:
+        folder, out = Path(tmp) / "Ovation-data", Path(sys.argv[1] if len(sys.argv) > 1 else tmp) / "images"
+        out.mkdir(parents=True, exist_ok=True)
+        search._get = fake_get
+        store.send2trash = lambda p: (trash.append(Path(p)), Path(p).unlink())
+        window.Shell.choose_folder = lambda self: str(out)
+
+        def drive(win):
+            try:
+                win.events.loaded.wait(20)
+                steps(win, folder, out)
+                layouts(win)
+            except Exception as e:  # noqa: BLE001 - report and close the window whatever happens
+                check(f"stopped: {e!r}", False)
+            finally:
+                win.destroy()
+
+        folder.mkdir()
+        window.open_window(folder, ready=lambda win: threading.Thread(target=drive, args=(win,)).start())
+    failed = [n for ok, n in results if not ok]
+    print(f"{len(results) - len(failed)} passed, {len(failed)} failed")
+    return 1 if failed or not results else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

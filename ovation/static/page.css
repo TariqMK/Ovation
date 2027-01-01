@@ -1,0 +1,19 @@
+/* The finished image: styles the layout engine relies on. raster.js draws the same things, so keep them in step */
+@font-face{font-family:Baskervville;src:url(fonts/Baskervville.woff2) format('woff2');font-weight:400}
+@font-face{font-family:Figtree;src:url(fonts/Figtree.woff2) format('woff2');font-weight:400 500}
+@font-face{font-family:Inter;src:url(fonts/Inter.woff2) format('woff2');font-weight:400 500}
+*{box-sizing:border-box;margin:0;padding:0}
+.page{position:relative;overflow:hidden;background:var(--bg);color:var(--text);font-size:16px;line-height:normal;text-align:left;-webkit-font-smoothing:antialiased}
+.headliner{font-family:Figtree,system-ui,sans-serif}
+.full-house{font-family:Inter,system-ui,sans-serif}
+.ser,.pt{font-family:Baskervville,Georgia,serif;font-weight:400}
+.full-house .h1{font-weight:500}
+[data-t]{text-align:left}
+.acc{color:var(--accent)}
+.mut{color:var(--muted)}
+.med{font-weight:500}
+.lift{box-shadow:0 20px 40px #0005}
+.cover{overflow:hidden}
+.cover img{display:block;width:100%;height:100%;object-fit:cover}
+.on-light .cover{outline:1px solid #0000001f;outline-offset:-1px}
+.pa{font-family:Figtree,system-ui,sans-serif}

@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ovation"
+description = "Turn a top list of books and films into a finished image"
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+version = "0.0.0.dev0" # The app shows ovation/_version.py. Releases set it there.
+dependencies = [
+  "flask>=3",
+  "pywebview>=6.2",
+  "pillow>=11",
+  "send2trash>=1.8",
+  "truststore>=0.10", # Checks certificates with the system's own verifier
+  # Linux has no built-in web view to rely on, so Qt's comes with the app. Keep both on the same version.
+  "qtpy>=2.4; sys_platform == 'linux'",
+  "PySide6-Addons>=6.12,<6.13; sys_platform == 'linux'",
+  "PySide6-WebEngine>=6.12,<6.13; sys_platform == 'linux'",
+]
+
+[project.gui-scripts]
+ovation = "ovation.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[tool.setuptools]
+packages = ["ovation"]
+
+[tool.setuptools.package-data]
+ovation = ["static/*", "static/fonts/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+extend-exclude = ["mockups"]
