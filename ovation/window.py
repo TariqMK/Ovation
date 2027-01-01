@@ -20,7 +20,7 @@ import webview
 from webview.menu import Menu, MenuAction, MenuSeparator
 from werkzeug.serving import WSGIRequestHandler, make_server
 
-from . import app_log
+from . import app_log, windows_menu
 from .about import APP_NAME
 from .server import STATIC, create_app
 from .store import Store, StoreError, data_folder
@@ -196,6 +196,7 @@ def open_window(folder: Path, ready=None, hidden=False, log_file: Path | None = 
     options = {"icon": str(STATIC / "icon.png")} if sys.platform == "linux" else {}
     if sys.platform == "win32":
         options["storage_path"] = str(folder / "window")  # or WebView2 writes outside the data folder
+        window.events.before_show += windows_menu.follow_system
     try:
         webview.start(ready, (window,) if ready else None, menu=menus(window), **options)
     finally:
