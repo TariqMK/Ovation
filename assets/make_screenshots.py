@@ -19,7 +19,7 @@ from ovation import search, server, window
 from ovation.store import DESIGNS, Store
 
 OUT = ROOT / "assets" / "screenshots"
-VERSION = "v1.0.0"  # the version the pictures show: set it to the newest release
+VERSION = "v1.1.1"  # the version the pictures show: set it to the newest release
 SIZE = {"width": 1280, "height": 800}
 # Turns an SVG drawing into PNG bytes. hue gives the same cover in other colours, like another edition.
 RASTER = """async([svg,w,h,hue])=>{const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent(

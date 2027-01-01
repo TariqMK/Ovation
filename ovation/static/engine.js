@@ -53,7 +53,7 @@ function headliner(pg,L,S,head){const N=L.length,[one,...rest]=L,W=S.w-2*S.s;
  const shadow=c=>c.classList.add('lift');
  if(S.w>S.h){ // landscape: number 1 at full height, everything else in a grid
   const A=S.h-S.t-S.b,hw=Math.min(A*one.r,S.w*.4),hh=hw/one.r;shadow(cover(one,hw,hh,pg,S.s,S.t+(A-hh)/2));const x=S.s+hw+72,w=S.w-S.s-x;
-  const h1=T('ser h1',pg,head,x,S.t,w-130);fit(h1,S.h1,36,2,1.05);const wm=T('mut ser',pg,'Ovation',0,0);wm.style.cssText+=`;left:auto;right:${S.s}px;top:${S.t+S.h1*.32}px;font-size:24px`;
+  const h1=T('ser h1',pg,head,x,S.t,w);fit(h1,S.h1,36,2,1.05);
   const y0=S.t+H(h1)+S.g+8,rem=S.h-S.b-y0,k=rest.length,cap=104;let best=null;
   if(N>5){const g=12,sr=rest.reduce((q,d)=>q+d.r,0),hs=Math.min((w-g*(k-1))/sr,290),sg=(w-hs*sr)/(k-1),R=rem-hs-36-40,rows=Math.ceil(N/2),cw=(w-40)/2;let ol;
    for(const[fs,ln,cr]of[[34,2,1],[30,2,1],[28,2,1],[26,2,1],[24,2,1],[26,1,1],[24,1,1],[22,1,1],[22,1,0]]){ol&&ol.remove();ol=el('div','',pg);place(ol,x,y0,w,R);const rh=[],cells=L.map((d,i)=>{const c=Math.floor(i/rows),j=i%rows,e=el('div','',ol);place(e,c*(cw+40),0,cw);const nw=NUM?fs*1.9:0,a=rk(T('acc',e,d.rank,0,0));a.style.fontSize=fs+'px';a.style.lineHeight=1.17;const t=T('med',e,d.title,nw,0,cw-nw);fit(t,fs,fs,ln,1.17);let h=H(t);if(cr&&d.creator){const c2=T('mut',e,d.creator,nw,h,cw-nw);fit(c2,Math.max(MINF,fs-6),MINF,1,1.27);h+=H(c2)}rh[j]=Math.max(rh[j]||0,h);return{e,j,cut:!!t.dataset.cut}});
@@ -62,7 +62,7 @@ function headliner(pg,L,S,head){const N=L.length,[one,...rest]=L,W=S.w-2*S.s;
   for(let r=1;r<=2;r++){const c=Math.ceil(k/r),cw=(w-24*(c-1))/c,ih=r==1?Math.max(210,rem*.34):200,hs=Math.min((rem-ih-40-(r-1)*28)/r-cap,cw/.72,430);if(!best||hs>best.hs*1.08)best={r,c,cw,hs}}
   const gh=best.r*(best.hs+cap)+(best.r-1)*28,gy=S.h-S.b-gh;intro(pg,one,x,y0,w,gy-40-y0,68);
   rest.forEach((d,i)=>{const cx=x+(i%best.c)*(best.cw+24),cy=gy+Math.floor(i/best.c)*(best.hs+cap+28),ch=Math.min(best.hs,best.cw/d.r);cover(d,ch*d.r,ch,pg,cx,cy+best.hs-ch);caption(pg,d,cx,cy+best.hs+14,best.cw,24,2)});return}
- const h1=T('ser h1',pg,head,S.s,S.t,W-130);fit(h1,S.h1,40,2,1.05);const wm=T('mut ser',pg,'Ovation',0,0);wm.style.cssText+=`;left:auto;right:${S.s}px;top:${S.t+Math.min(S.h1*.32,24)}px;font-size:24px`;
+ const h1=T('ser h1',pg,head,S.s,S.t,W);fit(h1,S.h1,40,2,1.05);
  const y0=S.t+H(h1)+S.g,A=S.h-S.b-y0,gap=S.w==S.h?32:44;
  if(N<=5){const k=rest.length,cw=(W-24*(k-1))/k,side=k==2,cap=side?0:100;let hs=side?A*.32:Math.min(A*.28,cw/.72),hh=A-gap-hs-cap,ss=Math.min(A-gap-hs-cap-Math.min(200,(A-gap-hs-cap)*.34)-24,W/one.r),stack=one.r>1&&ss>Math.min(hh,W*.56/one.r)*1.1;
   if(stack){const ih=Math.min(200,hh*.34),ch=Math.min(hh-ih-24,W/one.r);shadow(cover(one,ch*one.r,ch,pg,S.s,y0));intro(pg,one,S.s,y0+ch+24,W,hh-ch-24,60)}
@@ -84,7 +84,7 @@ const splitMemo={};const splits=(k,max,rows)=>{const id=k+'_'+max+'_'+rows;retur
 function textPanel(pg,L,x,y,w,h,head,dry){ // try several arrangements, keep the one with the largest complete text
  const N=L.length;let best=null;const modes=[];for(const cols of N>5?[2,1]:[1])for(const cr of['right','below','none'])for(const m of['side','stack'])modes.push([m,cols,cr]);
  const build=(m,cols,cr,fs,clamp)=>{const b=el('div','panel',pg);place(b,x,y,w,h);const tw=m=='side'?w*.3:w,lx=m=='side'?w*.3+36:0,lw=w-lx;if(lw<250||(cr=='right'&&(cols>1||lw<540))){b.remove();return null}
-  const t=T('h1',b,head,0,0,tw);t.style.textWrap='balance';const mx=m=='side'?Math.min(72,h*.27):Math.min(96,h*.2);let hs=fit(t,mx,30,2,1.04);if(t.dataset.cut){t.textContent=head;delete t.dataset.cut;hs=fit(t,Math.max(22,Math.min(40,(h-44)/5.6)),22,5,1.08)}const wm=T('mut',b,'Ovation',0,0);wm.style.fontSize='22px';wm.style.lineHeight=1.27;const th=H(t)+12+28;
+  const t=T('h1',b,head,0,0,tw);t.style.textWrap='balance';const mx=m=='side'?Math.min(72,h*.27):Math.min(96,h*.2);let hs=fit(t,mx,30,2,1.04);if(t.dataset.cut){t.textContent=head;delete t.dataset.cut;hs=fit(t,Math.max(22,Math.min(40,h/5.6)),22,5,1.08)}const th=H(t);
   const rows=Math.ceil(N/cols),cw=(lw-28*(cols-1))/cols,lh=1.2,rh=[];let over=false;const nw=NUM?fs*1.7:0;
   let wraps=0;const cells=L.map((d,i)=>{if(over)return;const c=Math.floor(i/rows),r=i%rows,e=el('div','',b);place(e,lx+c*(cw+28),0,cw);const n=rk(T('mut',e,d.rank,0,0));n.style.fontSize=fs+'px';n.style.lineHeight=lh;const aw=cr=='right'&&d.creator?cw*.36:0,q=T('',e,d.title,nw,0,cw-nw-aw-(aw?16:0));q.style.fontSize=fs+'px';
    if(clamp)fit(q,fs,fs,1,lh);else{q.style.lineHeight=lh;if(q.scrollWidth>q.clientWidth+1||H(q)>fs*lh*2+2)over=true}let hh=H(q);if(hh>fs*lh*1.5)wraps++;
@@ -92,7 +92,7 @@ function textPanel(pg,L,x,y,w,h,head,dry){ // try several arrangements, keep the
   const minG=cr=='below'?10:5,lt=rh.reduce((a,c)=>a+c,0),need=(m=='side'?Math.max(th,lt+minG*(rows-1)):th+24+lt+minG*(rows-1));
   if(over||need>h){b.remove();return null}
   const g=Math.min(cr=='below'?fs*.9:fs*.6,((m=='side'?h:h-th-24)-lt)/Math.max(1,rows-1)),bl=lt+g*(rows-1),sg=m=='stack'?Math.min(44,h-th-bl):0,tot=m=='side'?Math.max(th,bl):th+sg+bl,y0=(h-tot)/2;
-  let ty=m=='side'?(h-th)/2:y0;t.style.top=ty+'px';wm.style.top=ty+H(t)+12+'px';const ys=[];let yy=m=='side'?(h-bl)/2:y0+th+sg;rh.forEach((v,i)=>{ys[i]=yy;yy+=v+g});cells.forEach(c=>{c.e.style.top=ys[c.r]+'px';c.e.style.height=rh[c.r]+'px'});
+  let ty=m=='side'?(h-th)/2:y0;t.style.top=ty+'px';const ys=[];let yy=m=='side'?(h-bl)/2:y0+th+sg;rh.forEach((v,i)=>{ys[i]=yy;yy+=v+g});cells.forEach(c=>{c.e.style.top=ys[c.r]+'px';c.e.style.height=rh[c.r]+'px'});
   return{b,score:fs+(cr!='none'?7:0)+hs*.12-14*wraps/N+Math.min(0,tot/h-.6)*10}};
  for(const clamp of dry?[false]:[false,true]){for(const md of modes){let r=build(...md,MINF,clamp);if(!r)continue; // the smallest size doesn't fit, so no other will
    if(!clamp){let a=MINF,b=44;while(a<b){const m=a+Math.ceil((b-a)/4)*2,q=build(...md,m,false);if(q){r.b.remove();r=q;a=m}else b=m-2}}
@@ -127,8 +127,7 @@ const area=S=>{const m=Math.round(Math.min(S.w,S.h)*.06),t=S.t>200?S.t:0,b=S.b>2
 const sumR=a=>a.reduce((s,d)=>s+d.r,0);
 const even=(n,r)=>Array.from({length:r},(_,i)=>Math.floor((i+1)*n/r)-Math.floor(i*n/r)).reverse(); // 10 in 4 rows: 3 2 3 2
 const deal=(a,src)=>{let i=0;return a.map(n=>src.slice(i,i+=n))};
-function topLine(pg,head,b,max,centre){if(!head)return 0;const e=T('ser h1',pg,head,b.x,b.y,centre?b.w:b.w-150);fit(e,max,36,2,1.05);if(centre){e.classList.add('mid');return H(e)}
- const wm=T('mut ser',pg,'Ovation',0,0);wm.style.cssText+=`;left:auto;right:${b.x}px;top:${b.y+Math.min(max*.32,24)}px;font-size:24px`;return H(e)}
+function topLine(pg,head,b,max,centre){if(!head)return 0;const e=T('ser h1',pg,head,b.x,b.y,b.w);fit(e,max,36,2,1.05);if(centre)e.classList.add('mid');return H(e)}
 function listing(pg,L,x,y,w,h){let ol;for(const[fs,ln,cr]of[[34,2,1],[30,2,1],[28,2,1],[26,2,1],[24,2,1],[24,1,1],[22,1,1],[24,1,0],[22,1,0]]){ol&&ol.remove();ol=el('div','',pg);place(ol,x,y,w,h);const nw=NUM?fs*1.75:0;
   const rows=L.map(d=>{const r=el('div','',ol);place(r,0,0,w);const a=rk(T('acc',r,d.rank,0,0));a.style.fontSize=fs+'px';a.style.lineHeight=1.17;const t=T('med',r,d.title,nw,0,w-nw);fit(t,fs,MINF,ln,1.17);let q=H(t);if(cr&&d.creator){const c=T('mut',r,d.creator,nw,q,w-nw);fit(c,MINF,MINF,1,1.27);q+=H(c)}return{r,q}});
   const tot=rows.reduce((s,q)=>s+q.q,0),free=Math.min(44,(h-tot)/(L.length-1));if(free>=(cr?12:7)||fs==22&&!cr){let q=(h-tot-free*(L.length-1))/2;for(const o of rows){o.r.style.top=q+'px';o.r.style.height=o.q+'px';q+=o.q+free}return}}}
@@ -166,7 +165,7 @@ async function boxSeats(pg,L,S,head,o){const b=area(S),cells=head?[null,...L]:L,
  const{a,h:hh0,h0,side}=best;let above=[];const rows=deal(a,cells);let y=b.t;
  for(let j=0;j<rows.length;j++){const q=rows[j],cw=S.w/q.length,h=j?hh0:h0,now=[],top=j?y:0,bot=j==rows.length-1?S.h:y+h;
   for(let i=0;i<q.length;i++){const d=q[i],x=i*cw,f=el('div','',pg);place(f,x,top,cw+(i<q.length-1?1:0),bot-top+(j<rows.length-1?1:0));
-   if(!d){f.style.background='var(--bg)';const t=T('ser h1',pg,head,x+pad,0,cw-2*pad);let z=Math.min(96,h*.3);do{delete t.dataset.cut;t.textContent=head;z=fit(t,z,26,4,1.04)-3}while(z>=26&&H(t)>h-2*pad-38);t.style.top=y+pad+'px';const wm=T('mut',pg,'Ovation',x+pad,0);wm.style.cssText+=`;font-size:22px;line-height:1.27;top:${y+h-pad-28}px`;if(H(t)>h-2*pad-40)wm.remove();continue}
+   if(!d){f.style.background='var(--bg)';const t=T('ser h1',pg,head,x+pad,0,cw-2*pad);let z=Math.min(96,h*.3);do{delete t.dataset.cut;t.textContent=head;z=fit(t,z,26,4,1.04)-3}while(z>=26&&H(t)>h-2*pad);t.style.top=y+pad+'px';continue}
    const p=await palette(d),u=+p.bg.match(/([\d.]+)\)$/)[1],C=+p.bg.match(/oklch\([\d.]+ ([\d.]+)/)[1],lt=o.ground=='light',dk=o.ground=='dark';
    const near=[now[now.length-1],...above.filter(n=>n.x<x+cw-2&&n.x+n.w>x+2)].filter(Boolean),clash=n=>Math.abs((n.u-u+540)%360-180)<32,used=near.filter(clash).map(n=>n.v),v=[0,.085,-.07,.15].find(z=>!used.includes(z))??0;now.push({x,w:cw,u,v});
    f.style.background=lt?`oklch(${.9-v*.6} ${C*.9} ${u})`:dk?`oklch(${.21+v*.6} ${C*.35} ${u})`:`oklch(${+p.bg.match(/oklch\(([\d.]+)/)[1]+.07+(v<0?v*.9:v)} ${C*1.55} ${u})`;
