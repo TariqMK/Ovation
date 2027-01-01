@@ -1,6 +1,6 @@
 ![Ovation. Your favourites, in one finished image.](assets/banner.png)
 
-Ovation turns your favourite books and films into one finished image, ready to share. Your lists stay on your computer.
+Ovation turns your favourite books, films and TV shows into one finished image, ready to share. Your lists stay on your computer.
 
 **Contents:** [What it does](#what-it-does) · [Privacy](#privacy) · [Download](#download) · [How to use](#how-to-use) · [Report a problem](#report-a-problem) · [For developers](#for-developers) · [Credits and licence](#credits-and-licence)
 
@@ -23,7 +23,7 @@ Pick **Headliner** to put number 1 on the big stage, or **Full House** to show e
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/search-dark.png">
-  <img src="assets/screenshots/search-light.png" alt="A search for the word tide, showing two books and two films with their covers" width="840">
+  <img src="assets/screenshots/search-light.png" alt="A search for the word tide, showing two books, two films and two TV shows with their covers" width="840">
 </picture>
 
 Add a title the day you finish it. Search finds the cover for you, and every change is saved at once. A list holds up to 500 items, and the image shows the top of it.
@@ -57,7 +57,7 @@ Ovation goes online only for these things:
 | When you | It contacts | It sends |
 |---|---|---|
 | Search for a title, or look at other covers | Open Library (openlibrary.org), which keeps its cover pictures at archive.org | The words you type, or the book you chose |
-| Do the same for films, after you add your own TMDB key | TMDB (themoviedb.org) | The words you type or the film you chose, and your key |
+| Do the same for films and TV shows, after you add your own TMDB key | TMDB (themoviedb.org) | The words you type, or the film or TV show you chose, and your key |
 | Select the version number | GitHub (api.github.com) | A request for the latest version, with the version you have. Nothing is downloaded |
 
 **Report a Problem** opens a page on GitHub in your browser. Nothing is sent until you submit it there.
@@ -114,19 +114,21 @@ On a Mac, macOS also keeps two small folders named `io.github.tariqmk.ovation`, 
 ### Make a list
 
 1. Type a name for your list at the top.
-2. Type a title in **Add a book or film** and select it in the results. If it isn't there, select **Add “…” by hand**.
+2. Type a title in **Add a book, film or TV show** and select it in the results. If it isn't there, select **Add “…” by hand**.
 3. Drag items into order. Number 1 gets the most space.
 4. Select an item's **Edit** button to change its title, author or cover, or to add a note.
 
 There is no Save button. Ovation saves every change, and you can undo it.
 
-### Find films
+### Find films and TV shows
 
-Film search needs your own free key from TMDB. Book search works without one.
+Film and TV search needs your own free key from TMDB. Book search works without one.
 
 1. Create a key in your account on [themoviedb.org](https://www.themoviedb.org/settings/api).
-2. In Ovation, open **Settings** and paste the key under **Film search**.
+2. In Ovation, open **Settings** and paste the key under **Film and TV search**.
 3. Select **Save Key**.
+
+The results show four titles of each kind. To see more of one kind, select **Books**, **Films** or **TV shows** at the top of the results.
 
 ### Make the image
 

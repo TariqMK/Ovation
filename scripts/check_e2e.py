@@ -19,7 +19,7 @@ from ovation import search, store, window
 
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
 results: list[tuple[bool, str]] = []
-offline = False
+offline = tmdb_down = False
 
 HELPERS = """
 window.T={q:s=>document.querySelector(s),a:s=>[...document.querySelectorAll(s)],w:ms=>new Promise(r=>setTimeout(r,ms)),
@@ -58,6 +58,15 @@ def js(win, code: str, wait: float = 60):
 def fake_get(url, headers=None):
     if offline:
         raise search.SearchError("offline")
+    if "themoviedb" in url:
+        path = url.split("/3")[1].split("?")[0]
+        if tmdb_down:
+            raise search.SearchError("busy")
+        hit = {"id": 77, "title": "Brass Lighthouse", "name": "Brass Lighthouse", "poster_path": "/b9.jpg"}
+        posters = [{"file_path": "/b9.jpg"}, {"file_path": "/b8.jpg"}]
+        crew = [{"job": "Director", "name": "Film Director"}]
+        hits = [hit | {"id": 77 + i} for i in range(12 if "Many" in url else 1)]
+        return json.dumps({"results": hits} if "/search/" in path else {"created_by": [{"name": "Show Maker"}], "posters": posters, "crew": crew}).encode()
     if "search.json" in url:
         word = url.split("q=")[1].split("&")[0].replace("+", " ")
         n = sum(map(ord, word))
@@ -66,14 +75,14 @@ def fake_get(url, headers=None):
         ).encode()
     if "editions.json" in url:
         return json.dumps({"entries": [{"covers": [501, 502]}, {"covers": [-1]}]}).encode()
-    n = int("".join(c for c in url.split("/id/")[1].split("-")[0]))
+    n = int("".join(c for c in (url.split("/id/")[1].split("-")[0] if "/id/" in url else url.split("/")[-1]) if c.isdigit()))
     out = io.BytesIO()
     Image.new("RGB", (400, 600), (n * 37 % 255, n * 71 % 255, n * 13 % 255)).save(out, "JPEG")
     return out.getvalue()
 
 
 def steps(win, folder: Path, out: Path) -> None:
-    global offline
+    global offline, tmdb_down
     ready = "return await T.until(()=>document.documentElement.dataset.ready)"
     win.evaluate_js(HELPERS + "0")
     check("window opens", js(win, ready))
@@ -163,6 +172,34 @@ def steps(win, folder: Path, out: Path) -> None:
     # Settings and looks
     js(win, "T.q('#set').click();T.type(T.q('#key'),'abc');T.q('[data-key-save]').click();await T.until(()=>/Key saved/.test(T.q('#keymsg').textContent));T.q('[data-key-remove]').click();await T.until(()=>/removed/.test(T.q('#keymsg').textContent));T.q('[data-close]').click()")
     check("film key saved and removed", json.loads((folder / "settings.json").read_text())["tmdb_key"] == "")
+
+    # TV shows
+    js(win, "T.q('#set').click();T.type(T.q('#key'),'abc');T.q('[data-key-save]').click();await T.until(()=>/Key saved/.test(T.q('#keymsg').textContent));T.q('[data-close]').click()")
+    js(win, "T.type(T.q('#q'),'Brass');await T.until(()=>T.a('.res').length==3)")
+    heads = js(win, "return T.a('.pop h3').map(h=>h.textContent)")
+    check("books, films and TV shows are found", heads == ["Books from Open Library", "Films from TMDB", "TV shows from TMDB"])
+    js(win, "T.a('.res')[2].click();await T.w(50);await T.until(()=>!T.a('.row small').some(s=>/Getting/.test(s.textContent)))")
+    show = next((i for each in saved() for i in each["items"] if i["source"] == "/tv/77"), {})
+    check("TV show saved with its creator and cover", show.get("type") == "TV Show" and show["creator"] == "Show Maker" and show["cover"])
+    js(win, "const r=T.a('.row[data-id]').pop();r.querySelector('[data-a=edit]').click()")
+    check("type shown in the editor", js(win, "return T.q('[data-f=type]').value") == "TV Show")
+    js(win, "T.q('[data-a=cover]').click();await T.until(()=>!/Looking/.test(T.q('#dlg').textContent))")
+    check("other posters offered for a TV show", js(win, "return T.a('.covers button').length") == 4)  # current, title only, two posters
+    js(win, "T.q('[data-close]').click()")
+    js(win, "T.type(T.q('#q'),'Many');await T.until(()=>T.a('.res').length==9)")
+    check("four results in each section", js(win, "return T.a('.pop h3 [data-part]').map(b=>b.textContent)") == ["More films", "More TV shows"])
+    js(win, "T.q('h3 [data-part=shows]').click();await T.until(()=>T.a('.res').length==12)")
+    alone = js(win, "return [T.a('.pop h3').length,T.q('.parts [aria-checked=true]').textContent,document.activeElement.id,T.q('#q').value]")
+    check("one section opens with more results", alone == [1, "TV shows", "q", "Many"])
+    js(win, "T.type(T.q('#q'),'Many more');await T.until(()=>T.a('.res').length==12)")
+    check("typing stays in the section", js(win, "return T.a('.pop h3').length") == 1)
+    js(win, "T.q('.parts [data-part=\"\"]').click();await T.until(()=>T.a('.res').length==9)")
+    check("All brings every section back", js(win, "return T.a('.pop h3').length") == 3)
+    tmdb_down = True
+    js(win, "T.type(T.q('#q'),'Copper');await T.until(()=>/TMDB isn/.test(T.q('.pop').textContent))")
+    check("a TMDB problem is named once", js(win, "return T.q('.pop').textContent.split('TMDB isn').length") == 2)
+    tmdb_down = False
+    js(win, "T.type(T.q('#q'),'')")
 
 
 def layouts(win) -> None:

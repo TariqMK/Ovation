@@ -32,6 +32,8 @@ RESULTS = [  # what the sample search for "tide" finds
     ("The Tide Clock", "Imre Salloway", "2022", "Book", "#7a2e2e", "#f2e3c6"),
     ("Tidewater Radio", "", "2016", "Film", "#2b2d42", "#ef8354"),
     ("Low Tide, High Street", "", "2024", "Film", "#e8d8b4", "#234e52"),
+    ("The Tide Office", "", "2023", "TV Show", "#3c4f3a", "#f0d9a0"),
+    ("Spring Tide", "", "2025", "TV Show", "#8c4a5a", "#f6e7d8"),
 ]
 
 
@@ -67,13 +69,13 @@ def sample_data(page, store: Store) -> None:
                 draw(f"ol:{k}", d["svg"], d["r"], hue)
     later = [("The Lantern Keeper’s Year", "Found in November", "Book"), ("Paper Harbour", "Sunniva Crail", "Film")]
     items += [{"id": f"later{i}", "title": t, "creator": c, "type": k} for i, (t, c, k) in enumerate(later)]
-    hits: dict = {"books": [], "films": [], "errors": {}, "needs_key": False}
+    hits: dict = {"books": [], "films": [], "shows": [], "errors": {}, "needs_key": False}
     for n, (title, creator, year, kind, back, front) in enumerate(RESULTS, 201):
         draw(f"ol:{n}", simple_cover(title, back, front), 2 / 3)
         hit = {"source": f"/works/OL{n}W", "title": title, "creator": creator, "year": year, "type": kind}
-        hits["books" if kind == "Book" else "films"].append(hit | {"image": f"ol:{n}"})
+        hits[{"Book": "books", "Film": "films", "TV Show": "shows"}[kind]].append(hit | {"image": f"ol:{n}"})
 
-    search.search = lambda text, key: hits
+    search.search = lambda text, key, only: hits
     search.image = lambda source, large: pictures[source]
     search.other_covers = lambda source, key: ["ol:101", "ol:102", "ol:103"]
     films, books = ([i for i in items if i["type"] == k] for k in ("Film", "Book"))
@@ -84,6 +86,7 @@ def sample_data(page, store: Store) -> None:
     ):
         look = {"name": name, "created": made, "items": chosen, "design": design, "ground": ground}
         store.save_list(made.replace("-", "").ljust(32, "0"), look)
+    store.set_setting("tmdb_key", "sample")
     store.set_setting("last_list", "20260101".ljust(32, "0"))
 
 

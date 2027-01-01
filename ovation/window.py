@@ -131,7 +131,7 @@ def menus(window) -> list[Menu]:
     return [
         *([Menu("__app__", [settings])] if mac else []),
         Menu("File", file if mac else [*file, MenuSeparator(), settings]),
-        Menu("Item", [MenuAction("Add Book or Film", act("add"))]),
+        Menu("Item", [MenuAction("Add Book, Film or TV Show", act("add"))]),
         Menu("Lists", [MenuAction("Show or Hide Lists", act("lists"))]),
         Menu("Help", [MenuAction("View Logs", act("logs")), MenuAction("Report a Problem…", act("report"))]),
     ]

@@ -25,7 +25,7 @@ COVER = re.compile(r"[0-9a-f]{32}\.(jpg|png)")
 DESIGNS = ("headliner", "full-house")
 GROUNDS = ("cover", "dark", "light")
 SIZES = ("portrait", "tall", "square", "story", "pin", "wide")
-TYPES = ("Book", "Film", "Other")
+TYPES = ("Book", "Film", "TV Show", "Other")
 
 Image.MAX_IMAGE_PIXELS = 80_000_000
 

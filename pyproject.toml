@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ovation"
-description = "Turn a top list of books and films into a finished image"
+description = "Turn a top list of books, films and TV shows into a finished image"
 requires-python = ">=3.11"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]

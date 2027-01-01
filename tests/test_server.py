@@ -90,12 +90,62 @@ def test_one_source_failing_keeps_the_other(page, monkeypatch):
     def fake(url, headers=None):
         if "openlibrary" in url:
             raise search.SearchError("busy")
+        if "/search/tv" in url:
+            return json.dumps({"results": [{"id": 5, "name": "Night Ferry", "first_air_date": None}]}).encode()
         return json.dumps({"results": [{"id": 5, "title": "Night Ferry", "release_date": "2026-02-01"}]}).encode()
 
     monkeypatch.setattr(search, "_get", fake)
     found = page("GET", "/api/search?q=night").json
     assert found["errors"] == {"books": "busy"}
     assert found["films"][0]["year"] == "2026"
+    assert found["shows"][0]["source"] == "/tv/5"
+
+
+def test_tv_shows(page, monkeypatch):
+    page("PUT", "/api/settings", json={"tmdb_key": "k"})
+    replies = {
+        "/search/movie": {"results": []},
+        "/search/tv": {"results": [{"id": 9, "name": "Kestrel", "first_air_date": "2024-05-01", "poster_path": "/k.jpg"}, {"id": 10}]},
+        "/tv/9": {"created_by": [{"name": "Ines Marrow"}, {"name": "W. Oduya"}]},
+        "/tv/10": {"created_by": []},
+        "/tv/9/images": {"posters": [{"file_path": "/k.jpg"}, {"file_path": "/k2.jpg"}]},
+    }
+
+    def fake(url, headers=None):
+        path = url.partition("/3")[2].partition("?")[0]
+        return json.dumps(replies.get(path, {"docs": []})).encode()
+
+    monkeypatch.setattr(search, "_get", fake)
+    found = page("GET", "/api/search?q=kestrel").json
+    show = {"source": "/tv/9", "title": "Kestrel", "creator": "", "year": "2024", "type": "TV Show", "image": "tmdb:/k.jpg"}
+    assert found["shows"] == [show]
+    assert page("GET", "/api/creator?source=/tv/9").json["creator"] == "Ines Marrow, W. Oduya"
+    assert page("GET", "/api/creator?source=/tv/10").json["creator"] == ""
+    assert page("GET", "/api/creator?source=/tv/9/images").json["creator"] == ""
+    assert page("GET", "/api/editions?source=/tv/9").json == ["tmdb:/k.jpg", "tmdb:/k2.jpg"]
+    page("PUT", f"/api/lists/{'0' * 32}", json={"name": "TV", "items": [show | {"id": "a"}]})
+    assert page("GET", "/api/state").json["lists"][0]["items"][0]["type"] == "TV Show"
+
+
+def test_one_section_gives_more(page, monkeypatch):
+    page("PUT", "/api/settings", json={"tmdb_key": "k"})
+    asked = []
+
+    def fake(url, headers=None):
+        asked.append(url)
+        docs = [{"key": f"/works/OL{n}W", "title": "T"} for n in range(1, 31)]
+        return json.dumps({"docs": docs[:5], "results": [{"id": n, "title": "T", "name": "T"} for n in range(1, 21)]}).encode()
+
+    monkeypatch.setattr(search, "_get", fake)
+    every = page("GET", "/api/search?q=t").json
+    assert [len(every[k]) for k in ("books", "films", "shows")] == [5, 5, 5]
+    asked.clear()
+    shows = page("GET", "/api/search?q=t&in=shows").json
+    assert [len(shows[k]) for k in ("books", "films", "shows")] == [0, 0, 20]
+    assert len(asked) == 1 and "/search/tv" in asked[0]
+    page("GET", "/api/search?q=t&in=books")
+    assert "limit=20" in asked[-1]
+    assert page("GET", "/api/search?q=t&in=other").status_code == 400
 
 
 def test_no_connection_is_named(monkeypatch):

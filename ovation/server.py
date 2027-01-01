@@ -144,7 +144,10 @@ def create_app(store: Store, shell) -> Flask:
     @app.get("/api/search")
     def find():
         text = request.args.get("q", "").strip()[:200]
-        return jsonify(search.search(text, store.setting("tmdb_key")) if text else {})
+        only = request.args.get("in", "")
+        if only not in ("", "books", "films", "shows"):
+            abort(400)
+        return jsonify(search.search(text, store.setting("tmdb_key"), only) if text else {})
 
     @app.get("/api/thumb")
     def thumbnail():
@@ -154,13 +157,13 @@ def create_app(store: Store, shell) -> Flask:
             headers={"Cache-Control": "private, max-age=3600"},
         )
 
-    @app.get("/api/director")
+    @app.get("/api/creator")
     def who():
         source = request.args.get("source", "")
         key = store.setting("tmdb_key")
-        if not key or not re.fullmatch(r"/movie/\d+", source):
+        if not key or not re.fullmatch(r"/(movie|tv)/\d+", source):
             return jsonify(creator="")
-        return jsonify(creator=search.director(source, key))
+        return jsonify(creator=search.creator(source, key))
 
     @app.get("/api/editions")
     def editions():
