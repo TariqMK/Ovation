@@ -2,6 +2,8 @@
 
 Ovation turns your favourite books, films and TV shows into one finished image, ready to share. Your lists stay on your computer.
 
+**[Try it on the website](https://tariqmk.github.io/Ovation/)**: reorder a sample list and see the image change.
+
 **Contents:** [What it does](#what-it-does) · [Privacy](#privacy) · [Download](#download) · [How to use](#how-to-use) · [Report a problem](#report-a-problem) · [For developers](#for-developers) · [Credits and licence](#credits-and-licence)
 
 <picture>
@@ -196,6 +198,18 @@ flowchart LR
 3. Take the pictures: `uv run --with playwright python assets/make_screenshots.py`
 
 The icon, banner and social card are drawn by `uv run --with playwright python assets/make_assets.py`. The banner and card need a Mac.
+
+</details>
+
+<details>
+<summary><strong>Update the website</strong></summary>
+
+The website is the `docs` folder. GitHub Pages publishes it when you push to `main`. The page finds the newest release by itself.
+
+Some of its files are copies from the app. Refresh them after you change `engine.js`, the fonts, the icon, the social card or the screenshots. This needs a Mac.
+
+1. Copy and draw the files: `uv run --with playwright python assets/make_site_assets.py`
+2. Look at the page: `python3 -m http.server 8765 --bind 127.0.0.1 -d docs`, then open `http://127.0.0.1:8765`
 
 </details>
 
