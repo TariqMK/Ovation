@@ -14,10 +14,10 @@ from pathlib import Path
 from .about import APP_NAME, VERSION
 
 LIMIT = 90  # seconds, before it gives up
-PAGE = """(async()=>{const fonts=['400 20px Baskervville','500 20px Figtree','500 20px Inter'];
+PAGE = """(async()=>{const fonts=['400 20px Baskervville','500 20px Inter',...Object.values(FONTS).filter(Boolean).map(f=>`400 20px '${f[0]}'`)];
 for(const f of fonts)if(!(await document.fonts.load(f)).length)throw 'Font missing: '+f;
 const host=document.querySelector('#host'),list=['One','Two','Three','Four'].map(t=>({title:t,creator:'Self-test',note:'',r:2/3,img:null}));
-for(const d of ['headliner','full-house']){await ovation.idle();const r=await render({d,size:'square',ground:'dark',num:true,head:'Self-test',list},host);if(r.err.length)throw r.err.join();
+for(const d of [...document.querySelectorAll('[data-d]')].map(b=>b.dataset.d)){await ovation.idle();const r=await render({d,size:'square',ground:'dark',num:true,head:'Self-test',list},host);if(r.err.length)throw r.err.join();
 const b=await rasterise(host.querySelector('.page'));if(b.size<5000)throw 'The image is empty'}
 const h=await fetch('/api/state');if(!h.ok)throw 'The app did not answer';return 'ok'})()"""
 

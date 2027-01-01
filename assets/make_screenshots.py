@@ -6,7 +6,6 @@ It uses a temporary folder, never your own lists, and goes online for nothing.
 """
 
 import base64
-import json
 import sys
 import tempfile
 import time
@@ -17,7 +16,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from ovation import search, server, window
-from ovation.store import Store
+from ovation.store import DESIGNS, Store
 
 OUT = ROOT / "assets" / "screenshots"
 VERSION = "v1.0.0"  # the version the pictures show: set it to the newest release
@@ -149,20 +148,21 @@ def main() -> None:
                 page.wait_for_function("/images saved/.test(document.querySelector('#dlg').textContent)", timeout=60000)
             page.keyboard.press("Escape")
 
-        # The finished images, side by side, as the app saved them
+        # One list in every design, as the app saved them
         page = show("light")
-        page.click("[data-d=full-house]")
-        page.click("[data-g=dark]")
-        page.click("#export")
-        page.click("[data-x=square]")
-        page.click("[data-save]")
-        page.wait_for_function("/images saved/.test(document.querySelector('#dlg').textContent)", timeout=60000)
-        found = {f.stem: f for f in exports.glob("*.png")}
-        print(json.dumps(sorted(found)))
-        chosen = [found["my-best-of-2026-portrait"], found["my-best-of-2026-story"], found["my-best-of-2026-portrait-2"]]
+        chosen = []
+        for design in DESIGNS:
+            page.click(f"[data-d={design}]")
+            page.click("#export")
+            before = set(exports.glob("*.png"))
+            page.click("[data-x=square]")  # a second size, so the app asks for a folder
+            page.click("[data-save]")
+            page.wait_for_function("/images saved/.test(document.querySelector('#dlg').textContent)", timeout=60000)
+            page.keyboard.press("Escape")
+            chosen.append(next(f for f in set(exports.glob("*.png")) - before if "portrait" in f.stem))
         row = "".join(f'<img src="data:image/png;base64,{base64.b64encode(f.read_bytes()).decode()}">' for f in chosen)
-        sheet = browser.new_context(viewport={"width": 1280, "height": 620}, device_scale_factor=2).new_page()
-        sheet.set_content(f"<style>body{{margin:0;height:620px;display:flex;gap:40px;align-items:center;justify-content:center}}img{{height:500px;border-radius:6px}}img:nth-child(2){{height:600px}}</style>{row}")
+        sheet = browser.new_context(viewport={"width": 1280, "height": 824}, device_scale_factor=2).new_page()
+        sheet.set_content(f"<style>body{{margin:0;height:824px;display:grid;grid-template-columns:repeat(4,304px);gap:24px 21px;align-content:center;justify-content:center}}img{{width:304px;height:380px;border-radius:6px}}</style>{row}")
         sheet.wait_for_timeout(500)
         sheet.screenshot(path=OUT / "designs.png", omit_background=True)
         browser.close()

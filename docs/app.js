@@ -18,7 +18,8 @@ const items = [
 ].map(([title, creator, r, note], id) => ({ id, title, creator, r, note }));
 const SIZE = { portrait: [1080, 1350], tall: [1080, 1440], square: [1080, 1080], story: [1080, 1920], pin: [1000, 1500], wide: [1920, 1080] };
 // covers: 0 is the cover, 1 to 3 are other editions, "title" has no picture, "own" is the visitor's picture
-let state = { order: items.map((d) => d.id), covers: {}, design: "headliner", ground: "cover", size: "portrait", count: 10, numbers: true };
+let state = { order: items.map((d) => d.id), covers: {}, design: "headliner", font: "original", ground: "cover", size: "portrait", count: 10, numbers: true };
+const NAMES = Object.fromEntries($$(".designs [data-set=design]").map((b) => [b.dataset.v, b.textContent]));
 const own = {}; // the visitor's pictures, by item. They never leave the page
 let past = [], future = [], touched = false;
 
@@ -38,9 +39,10 @@ let drawing = false;
 const wants = (box) => ({
   d: box.dataset.design || state.design, ground: box.dataset.ground || state.ground,
   size: box.id === "stage" ? state.size : box.dataset.size || "portrait", num: state.numbers,
+  font: state.font, bare: (box.dataset.design || state.design) === "line-up", // the app starts Line-Up with covers only
   list: state.order.slice(0, state.count).map(dressed), head: "My best of 2026",
 });
-const keyOf = (o) => JSON.stringify([o.d, o.ground, o.size, o.num, o.list.map((d) => [d.id, d.img || ""])]);
+const keyOf = (o) => JSON.stringify([o.d, o.font, o.ground, o.size, o.num, o.list.map((d) => [d.id, d.img || ""])]);
 
 function scale(box) {
   const page = box.lastElementChild;
@@ -64,7 +66,7 @@ async function draw() { // one at a time: the engine measures real text, so it c
         await render(o, host);
         made.set(key, host.lastElementChild);
         host.lastElementChild.remove();
-        if (made.size > 80) made.delete(made.keys().next().value);
+        if (made.size > 120) made.delete(made.keys().next().value);
       }
       if (keyOf(wants(box)) !== key) { waiting.add(box); continue; } // changed while drawing
       show(box, made.get(key).cloneNode(true), key, o);
@@ -79,7 +81,7 @@ function show(box, page, key, o) {
   if (box.id === "stage") { fitStage(); $("#cap").textContent = SIZE[o.size].join(" × ") + " px"; }
   box.append(page);
   box.setAttribute("role", "img");
-  box.setAttribute("aria-label", `${o.d === "headliner" ? "Headliner" : "Full House"} image with ${o.list[0].title} at number 1`);
+  box.setAttribute("aria-label", `${NAMES[o.d]} image with ${o.list[0].title} at number 1`);
   scale(box);
   if (calm.matches || !old.length) return old.forEach((e) => e.remove());
   page.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" }).finished.finally(() => old.forEach((e) => e.remove()));

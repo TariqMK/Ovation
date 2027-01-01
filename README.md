@@ -17,9 +17,20 @@ Keep a list of the best things you read and watch. When you want to show it, the
 
 ### A finished image, every time
 
-<img src="assets/screenshots/designs.png" alt="Three finished images of the same list: Headliner in portrait, Headliner as a tall story, and Full House in portrait" width="840">
+<img src="assets/screenshots/designs.png" alt="The same ten books and films as eight finished images, one in each design" width="840">
 
-Pick **Headliner** to put number 1 on the big stage, or **Full House** to show every cover at a good size. Both arrange themselves for 3 to 10 items, and covers are never cropped.
+Choose from eight designs, and change your mind as often as you like:
+
+- **Headliner** puts number 1 on the big stage.
+- **Full House** shows every cover at a good size, with the list below.
+- **Standing Room** is covers only, packed edge to edge.
+- **Line-Up** is covers only, in an even grid.
+- **Box Seats** gives each item a colour from its own cover.
+- **Programme** lets the titles lead.
+- **Grand Tier** makes the covers bigger the higher they rank.
+- **In the Wings** stands number 1 in front of the rest.
+
+Each one arranges itself for 3 to 10 items, and covers keep their shape. Then pick one of nine font choices, from a classic serif to a typewriter.
 
 ### A list that grows with your year
 

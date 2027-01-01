@@ -2,13 +2,24 @@
 @font-face{font-family:Baskervville;src:url(fonts/Baskervville.woff2) format('woff2');font-weight:400}
 @font-face{font-family:Figtree;src:url(fonts/Figtree.woff2) format('woff2');font-weight:400 500}
 @font-face{font-family:Inter;src:url(fonts/Inter.woff2) format('woff2');font-weight:400 500}
+@font-face{font-family:'Libre Caslon';src:url(fonts/LibreCaslon.woff2) format('woff2');font-weight:400 500}
+@font-face{font-family:'Fraunces';src:url(fonts/Fraunces.woff2) format('woff2');font-weight:400 500}
+@font-face{font-family:'Instrument Serif';src:url(fonts/InstrumentSerif.woff2) format('woff2');font-weight:400}
+@font-face{font-family:'Outfit';src:url(fonts/Outfit.woff2) format('woff2');font-weight:400 500}
+@font-face{font-family:'Space Grotesk';src:url(fonts/SpaceGrotesk.woff2) format('woff2');font-weight:400 500}
+@font-face{font-family:'Oswald';src:url(fonts/Oswald.woff2) format('woff2');font-weight:400 500}
+@font-face{font-family:'Courier Prime';src:url(fonts/CourierPrime.woff2) format('woff2');font-weight:400}
 *{box-sizing:border-box;margin:0;padding:0}
 .page{position:relative;overflow:hidden;background:var(--bg);color:var(--text);font-size:16px;line-height:normal;text-align:left;-webkit-font-smoothing:antialiased}
-.headliner{font-family:Figtree,system-ui,sans-serif}
+.page{font-family:Figtree,system-ui,sans-serif}
 .full-house{font-family:Inter,system-ui,sans-serif}
 .ser,.pt{font-family:Baskervville,Georgia,serif;font-weight:400}
 .full-house .h1{font-weight:500}
 [data-t]{text-align:left}
+.mid[data-t]{text-align:center;text-wrap:balance}
+/* A font the user picked. Covers made from a title keep their own */
+.page.styled,.styled .ser{font-family:var(--f1),system-ui,sans-serif}
+.styled .mut:not(.ser){font-family:var(--f2),system-ui,sans-serif}
 .acc{color:var(--accent)}
 .mut{color:var(--muted)}
 .med{font-weight:500}

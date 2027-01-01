@@ -1,6 +1,8 @@
 """Opens the real window with invented data and uses it like a person would.
 
 Run: .venv/bin/python scripts/check_e2e.py [folder for the exported images]
+Quicker, in separate windows at the same time: --steps [NAME ...] does all but the layouts and saves images of
+those designs, --layouts NAME ... draws only those designs.
 Your own lists are never touched: it works in a temporary folder and goes online for nothing.
 """
 
@@ -18,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ovation import search, store, window
 
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
+DESIGNS = store.DESIGNS
 results: list[tuple[bool, str]] = []
 offline = tmdb_down = False
 
@@ -81,7 +84,7 @@ def fake_get(url, headers=None):
     return out.getvalue()
 
 
-def steps(win, folder: Path, out: Path) -> None:
+def steps(win, folder: Path, out: Path, designs) -> None:
     global offline, tmdb_down
     ready = "return await T.until(()=>document.documentElement.dataset.ready)"
     win.evaluate_js(HELPERS + "0")
@@ -144,7 +147,7 @@ def steps(win, folder: Path, out: Path) -> None:
     js(win, "T.q('#undo').click();T.q('#undo').click()")
 
     # Export
-    for design, ground in (("headliner", "cover"), ("full-house", "light")):
+    for design, ground in zip(designs, ("cover", "light", "dark") * 3, strict=False):
         js(win, f"T.q('[data-d={design}]').click();T.q('[data-g={ground}]').click();T.type(T.q('#title'),'{design} 2026');T.q('#export').click()")
         js(win, "for(const b of T.a('[data-x]'))if(b.getAttribute('aria-checked')!='true')T.q(`[data-x=${b.dataset.x}]`).click()")
         js(win, "T.q('[data-save]').click();if(!await T.until(()=>/images saved/.test(T.q('#dlg').textContent),600))throw T.q('#dlg').textContent;T.q('[data-close]').click()")
@@ -152,6 +155,16 @@ def steps(win, folder: Path, out: Path) -> None:
         want = {"portrait": (1080, 1350), "tall": (1080, 1440), "square": (1080, 1080)}
         want |= {"story": (1080, 1920), "pin": (1000, 1500), "wide": (1920, 1080)}
         check(f"{design}: six images at the right sizes", sizes == want)
+
+    # Fonts and covers only
+    js(win, "T.q('[data-d=grand-tier]').click();T.q('[data-f=oswald]').click();await ovation.idle()")
+    look = js(win, "return [getComputedStyle(T.q('.view .ser')).fontFamily,document.activeElement.dataset.f,T.a('.view [data-t]').length>0]")
+    check("a font changes the image and is saved", "Oswald" in look[0] and look[1:] == ["oswald", True] and saved()[0]["font"] == "oswald")
+    check("each font is drawn with its own letters", js(win, "const w=[];for(const f of Object.keys(FONTS)){T.q(`.fonts [data-f=${f}]`).click();await ovation.idle();const r=document.createRange();r.selectNodeContents(T.q('.view .h1'));w.push(r.getBoundingClientRect().width)}T.q('[data-f=original]').click();return new Set(w).size") == 9)
+    js(win, "T.q('[data-b]').click();await ovation.idle()")
+    check("covers only removes every word", js(win, "return [T.a('.view [data-t]').length,T.a('.view .cover').length,!!T.q('[data-n]')]") == [0, 10, False] and saved()[0]["bare"] is True)
+    js(win, "T.q('#undo').click();await ovation.idle()")
+    check("undo brings the words back", js(win, "return T.a('.view [data-t]').length") > 0)
 
     # Lists
     js(win, "T.q('[data-m=duplicate]').click()")
@@ -202,22 +215,34 @@ def steps(win, folder: Path, out: Path) -> None:
     js(win, "T.type(T.q('#q'),'')")
 
 
-def layouts(win) -> None:
+def layouts(win, designs) -> None:
     """Every sample list, design, size and count. A slow layout fails too: it would freeze typing."""
     win.evaluate_js(HELPERS + "0")
     js(win, "return await T.until(()=>document.documentElement.dataset.ready)")
     fixtures = (FIXTURES / "covers.js").read_text() + ";" + (FIXTURES / "lists.js").read_text()
     win.evaluate_js("(()=>{" + fixtures + ";window.SETS=SETS})();0")
+    for design in designs:
+        one_design(win, design)
+    if "headliner" in designs:
+        backgrounds(win)
+
+
+def one_design(win, design: str) -> None:
     bad = js(
         win,
-        """const im=d=>({...d,img:d.svg?'data:image/svg+xml,'+encodeURIComponent(d.svg.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="${Math.round(400/d.r)}" `)):null,svg:null});
-        const out=[];let n=0,cut=0,max=0;await ovation.idle();for(const set of Object.keys(SETS)){const list=SETS[set]().map(im);for(const d of['headliner','full-house'])for(const size of['portrait','tall','square','story','pin','wide'])for(let k=3;k<=10;k++){
-        const t=performance.now(),r=await render({d,size,ground:['cover','dark','light'][k%3],list:list.slice(0,k),num:set!='unnumbered',head:set=='long_heading'?'The books and films that carried me through the long winter of 2025 into 2026':'My best of 2026'},T.q('#host'));n++;cut+=r.cut>0;max=Math.max(max,performance.now()-t);if(r.err.length)out.push([set,d,size,k,...r.err].join(' '))}}
+        f"const only={design!r};" + """const im=d=>({...d,img:d.svg?'data:image/svg+xml,'+encodeURIComponent(d.svg.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="${Math.round(400/d.r)}" `)):null,svg:null});
+        const out=[];let n=0,cut=0,max=0;await ovation.idle();for(const set of Object.keys(SETS)){const list=SETS[set]().map(im);for(const d of[only])for(const size of['portrait','tall','square','story','pin','wide'])for(let k=3;k<=10;k++){
+        const t=performance.now(),r=await render({d,size,ground:['cover','dark','light'][k%3],list:list.slice(0,k),num:set!='unnumbered',font:'original',head:set=='long_heading'?'The books and films that carried me through the long winter of 2025 into 2026':'My best of 2026'},T.q('#host'));n++;cut+=r.cut>0;max=Math.max(max,performance.now()-t);if(r.err.length)out.push([set,d,size,k,...r.err].join(' '))}}
+        // the other fonts, on the two hardest lists and the plainest
+        for(const font of Object.keys(FONTS).slice(1))for(const set of['normal','long_titles','shapes']){const list=SETS[set]().map(im);for(const size of['portrait','square','story','wide'])for(const k of[3,5,7,10]){const r=await render({d:only,size,font,ground:'cover',num:k!=5,list:list.slice(0,k),head:'My best of 2026'},T.q('#host'));n++;cut+=r.cut>0;if(r.err.length)out.push([font,set,size,k,...r.err].join(' '))}}
         T.q('#host').replaceChildren();return{n,cut,max:Math.round(max),out}""",
         wait=150,
     )
-    check(f"{bad['n']} layouts fit, {bad['cut']} with shortened text {bad['out'][:6]}", not bad["out"])
-    check(f"slowest layout {bad['max']} ms, under 1000", bad["max"] < 1000)
+    check(f"{design}: {bad['n']} layouts fit, {bad['cut']} with shortened text. {len(bad['out'])} problems {bad['out'][:6]}", not bad["out"])
+    check(f"{design}: slowest layout {bad['max']} ms, under 1000", bad["max"] < 1000)
+
+
+def backgrounds(win) -> None:
     grounds = js(
         win,
         """const px=c=>{const g=document.createElement('canvas').getContext('2d');g.fillStyle=c;g.fillRect(0,0,1,1);return[...g.getImageData(0,0,1,1).data].slice(0,3)};
@@ -236,8 +261,11 @@ trash: list[Path] = []
 
 
 def main() -> int:
+    args = sys.argv[1:]
+    only = [a for a in args if a in DESIGNS] or DESIGNS
+    folders = [a for a in args if not a.startswith("--") and a not in DESIGNS]
     with tempfile.TemporaryDirectory() as tmp:
-        folder, out = Path(tmp) / "Ovation-data", Path(sys.argv[1] if len(sys.argv) > 1 else tmp) / "images"
+        folder, out = Path(tmp) / "Ovation-data", Path(folders[0] if folders else tmp) / "images"
         out.mkdir(parents=True, exist_ok=True)
         search._get = fake_get
         store.send2trash = lambda p: (trash.append(Path(p)), Path(p).unlink())
@@ -246,8 +274,10 @@ def main() -> int:
         def drive(win):
             try:
                 win.events.loaded.wait(20)
-                steps(win, folder, out)
-                layouts(win)
+                if "--layouts" not in args:
+                    steps(win, folder, out, only)
+                if "--steps" not in args:
+                    layouts(win, only)
             except Exception as e:  # noqa: BLE001 - report and close the window whatever happens
                 check(f"stopped: {e!r}", False)
             finally:

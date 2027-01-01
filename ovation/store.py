@@ -22,7 +22,8 @@ MAX_ITEMS = 500
 COVER_EDGE = 2000  # longest side of a saved cover, in pixels
 ID = re.compile(r"[0-9a-f]{32}")
 COVER = re.compile(r"[0-9a-f]{32}\.(jpg|png)")
-DESIGNS = ("headliner", "full-house")
+DESIGNS = ("headliner", "full-house", "standing-room", "line-up", "box-seats", "programme", "grand-tier", "in-the-wings")
+FONTS = ("original", "caslon", "fraunces", "instrument", "figtree", "outfit", "grotesk", "oswald", "courier")
 GROUNDS = ("cover", "dark", "light")
 SIZES = ("portrait", "tall", "square", "story", "pin", "wide")
 TYPES = ("Book", "Film", "TV Show", "Other")
@@ -81,6 +82,8 @@ def clean_list(raw: dict, list_id: str) -> dict:
         "id": list_id,
         "name": _text(raw.get("name"), 300),
         "design": _pick(raw.get("design"), DESIGNS),
+        "font": _pick(raw.get("font"), FONTS),
+        "bare": raw["bare"] if isinstance(raw.get("bare"), bool) else None,  # None: as the design was drawn
         "ground": _pick(raw.get("ground"), GROUNDS),
         "size": _pick(raw.get("size"), SIZES),
         "nums": raw.get("nums") is not False,

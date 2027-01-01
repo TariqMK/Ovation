@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -34,6 +35,26 @@ def test_list_is_still_there_after_reopening(store):
     again = Store(store.folder).all_lists()[0]
     assert [i["title"] for i in again["items"]] == ["Title 0", "Title 1", "Title 2"]
     assert (again["design"], again["nums"], again["top"]) == ("full-house", False, 5)
+
+
+def test_new_looks_are_kept_and_old_lists_look_the_same(store):
+    old = store.save_list(ID, sample())
+    assert (old["design"], old["font"], old["bare"]) == ("headliner", "original", None)
+    store.save_list(ID, sample(design="grand-tier", font="oswald", bare=True))
+    again = Store(store.folder).all_lists()[0]
+    assert (again["design"], again["font"], again["bare"]) == ("grand-tier", "oswald", True)
+    odd = store.save_list(ID, sample(design="nope", font="nope", bare="yes"))
+    assert (odd["design"], odd["font"], odd["bare"]) == ("headliner", "original", None)
+
+
+def test_every_look_in_the_window_can_be_saved():
+    static = Path(store_module.__file__).parent / "static"
+    page, engine = (static / "app.js").read_text("utf-8"), (static / "engine.js").read_text("utf-8")
+    keys = lambda name: tuple(re.findall(r"\['([a-z-]+)','", re.search(rf"const {name}=\[(\[.*?\])\];", page)[1]))
+    assert keys("DS") == store_module.DESIGNS
+    assert keys("FN") == store_module.FONTS
+    fonts = re.search(r"const FONTS=\{(.*?)\};", engine)[1]
+    assert tuple(re.findall(r"(\w+):", fonts)) == store_module.FONTS
 
 
 def test_a_list_can_grow_past_ten(store):

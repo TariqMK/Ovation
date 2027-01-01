@@ -1,4 +1,4 @@
-// Layout engine: arranges 3 to 10 items in two designs and six sizes
+// Layout engine: arranges 3 to 10 items in eight designs and six sizes
 (()=>{
 const SIZES={portrait:{w:1080,h:1350,t:72,b:72,s:64,h1:76,g:40},tall:{w:1080,h:1440,t:76,b:76,s:64,h1:80,g:44},square:{w:1080,h:1080,t:48,b:44,s:56,h1:60,g:28},
  story:{w:1080,h:1920,t:260,b:420,s:64,h1:84,g:36},pin:{w:1000,h:1500,t:80,b:80,s:60,h1:76,g:44},wide:{w:1920,h:1080,t:64,b:64,s:72,h1:72,g:32}};
@@ -121,17 +121,117 @@ function fullHouse(pg,L,S,head){const N=L.length,[one,...rest]=L,G=6,sum=x=>x.re
  if(!done){pg.dataset.notext=1;done=all[0];if(!done)return}
  done.bx.forEach(([d,x,y,h])=>cover(d,h*d.r,h,pg,x,y));pg.dataset.fallback=done.fb?1:''}
 
-async function render(o,root=document.body){const S=SIZES[o.size||'portrait'],N=Math.min(10,o.list.length);NUM=o.num!==false;const L=o.list.slice(0,N).map((d,i)=>({...d,rank:i+1}));
- const head=o.head;
+/* ---------- The six below work out their own arrangement from the width and height they are given ----------
+   No cover is rotated, and none is cropped (Standing Room may trim up to 2% to reach the edges). */
+const area=S=>{const m=Math.round(Math.min(S.w,S.h)*.06),t=S.t>200?S.t:0,b=S.b>200?S.b:0;return{m,x:m,y:t||m,w:S.w-2*m,h:S.h-(t||m)-(b||m),t,b}};
+const sumR=a=>a.reduce((s,d)=>s+d.r,0);
+const even=(n,r)=>Array.from({length:r},(_,i)=>Math.floor((i+1)*n/r)-Math.floor(i*n/r)).reverse(); // 10 in 4 rows: 3 2 3 2
+const deal=(a,src)=>{let i=0;return a.map(n=>src.slice(i,i+=n))};
+function topLine(pg,head,b,max,centre){if(!head)return 0;const e=T('ser h1',pg,head,b.x,b.y,centre?b.w:b.w-150);fit(e,max,36,2,1.05);if(centre){e.classList.add('mid');return H(e)}
+ const wm=T('mut ser',pg,'Ovation',0,0);wm.style.cssText+=`;left:auto;right:${b.x}px;top:${b.y+Math.min(max*.32,24)}px;font-size:24px`;return H(e)}
+function listing(pg,L,x,y,w,h){let ol;for(const[fs,ln,cr]of[[34,2,1],[30,2,1],[28,2,1],[26,2,1],[24,2,1],[24,1,1],[22,1,1],[24,1,0],[22,1,0]]){ol&&ol.remove();ol=el('div','',pg);place(ol,x,y,w,h);const nw=NUM?fs*1.75:0;
+  const rows=L.map(d=>{const r=el('div','',ol);place(r,0,0,w);const a=rk(T('acc',r,d.rank,0,0));a.style.fontSize=fs+'px';a.style.lineHeight=1.17;const t=T('med',r,d.title,nw,0,w-nw);fit(t,fs,MINF,ln,1.17);let q=H(t);if(cr&&d.creator){const c=T('mut',r,d.creator,nw,q,w-nw);fit(c,MINF,MINF,1,1.27);q+=H(c)}return{r,q}});
+  const tot=rows.reduce((s,q)=>s+q.q,0),free=Math.min(44,(h-tot)/(L.length-1));if(free>=(cr?12:7)||fs==22&&!cr){let q=(h-tot-free*(L.length-1))/2;for(const o of rows){o.r.style.top=q+'px';o.r.style.height=o.q+'px';q+=o.q+free}return}}}
+
+/* ---------- Standing Room: covers only, packed edge to edge ---------- */
+const packed=new Map(); // typing a title redraws the image, but never changes how the covers pack
+function pack(...a){const[L,...r]=a,k=[L.map(d=>d.r),r].join();if(!packed.has(k)){if(packed.size>60)packed.clear();packed.set(k,search(...a))}return packed.get(k)}
+function search(L,W,A,G,full){ // tries thousands of ways to split the frame; each keeps every cover whole and the ranks in order
+ let seed=L.length*7919+Math.round(W+A);const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+ const leaf=i=>({i,a:L[i].r,b:0}),row=(p,q)=>({p,q,v:0,a:p.a+q.a,b:p.b+q.b+G}),col=(p,q)=>{const k=1/p.a+1/q.a;return{p,q,v:1,a:1/k,b:(p.b/p.a+q.b/q.a-G)/k}};
+ const make=(i,j)=>{if(i==j)return leaf(i);const cut=i==0&&rnd()<.55?0:i+Math.floor(rnd()*(j-i)),p=make(i,cut),q=make(cut+1,j);return rnd()<.5?row(p,q):col(p,q)};
+ const lay=(n,x,y,h,out)=>{const w=n.a*h+n.b;if(n.i!=null)out[n.i]=[x,y,w,h];else if(n.v){const h1=(w-n.p.b)/n.p.a;lay(n.p,x,y,h1,out);lay(n.q,x,y+h1+G,(w-n.q.b)/n.q.a,out)}else{lay(n.p,x,y,h,out);lay(n.q,x+n.p.a*h+n.p.b+G,y,h,out)}return out};
+ let best=null;const tries=L.length<5?1500:full?60000:16000;
+ for(let t=0;t<tries;t++){const n=make(0,L.length-1);let h=A,w=n.a*h+n.b;if(w>W){w=W;h=(W-n.b)/n.a}if(h<=0||w<=0)continue;const miss=1-w*h/(W*A);if(full?miss>.019:best&&miss*9>best.c)continue;
+  const o=lay(n,0,0,h,[]);if(o.some(q=>q[2]<60||q[3]<60))continue;const ar=o.map(q=>q[2]*q[3]),mean=(ar.reduce((s,v)=>s+v,0)-ar[0])/(ar.length-1),mx=Math.max(...ar.slice(1));
+  if(full&&(ar[0]<1.25*mx||Math.min(...ar)<mean*.3||ar[0]>mean*8))continue;
+  let c=(full?0:miss*9)+Math.max(0,1.35-ar[0]/mx)*25+Math.max(0,ar[0]/mean-5)*.12;for(let i=1;i<ar.length;i++){c+=Math.abs(Math.log(ar[i]/mean))*.16;if(i>1)c+=Math.max(0,ar[i]/ar[i-1]-1.25)*.12}
+  if(!best||c<best.c)best={c,o,w,h}}
+ return best}
+function standingRoom(pg,L,S){const b=area(S),G=6,A=S.h-b.t-b.b;let p=pack(L,S.w,A,G,1);
+ if(p){const kx=S.w/p.w,ky=A/p.h;p.o.forEach(([x,y,w,h],i)=>cover(L[i],w*kx,h*ky,pg,x*kx,b.t+y*ky));return}
+ p=pack(L,b.w,b.h,G);const ox=(S.w-p.w)/2,oy=b.y+(b.h-p.h)/2;p.o.forEach(([x,y,w,h],i)=>cover(L[i],w,h,pg,ox+x,oy+y))}
+
+/* ---------- Line-Up: covers only, an even grid with air around it ---------- */
+function lineUp(pg,L,S,head){const b=area(S),N=L.length,G=Math.round(Math.min(S.w,S.h)*.03),cap=NUM?36:0;let y=b.y,A=b.h;if(head){const q=topLine(pg,head,b,S.h1)+S.g;y+=q;A-=q}
+ let best=null;for(let r=1;r<=N;r++){const rows=deal(even(N,r),L),k=Math.min((A-G*(r-1)-cap*r)/rows.reduce((q,o)=>q+Math.max(...o.map(d=>1/Math.sqrt(d.r))),0),...rows.map(o=>(b.w-G*(o.length-1))/o.reduce((q,d)=>q+Math.sqrt(d.r),0)));if(k>0&&(!best||k>best.k))best={k,rows}}
+ const{k,rows}=best,hs=rows.map(o=>k*Math.max(...o.map(d=>1/Math.sqrt(d.r)))),spare=A-hs.reduce((q,v)=>q+v+cap,0),vg=Math.min(G*2,rows.length>1?spare/(rows.length-1):0);let yy=y+(spare-vg*(rows.length-1))/2;
+ rows.forEach((o,j)=>{const ws=o.map(d=>k*Math.sqrt(d.r)),sw=ws.reduce((q,v)=>q+v,0),hg=o.length>1?Math.min(G*2,(b.w-sw)/(o.length-1)):0;let x=(S.w-sw-hg*(o.length-1))/2;
+  o.forEach((d,i)=>{const h=ws[i]/d.r,cy=yy+(hs[j]-h)/(cap?1:2);cover(d,ws[i],h,pg,x,cy);if(NUM){const n=T('mut',pg,d.rank,x,yy+hs[j]+8);n.style.cssText+=';font-size:22px;line-height:1.27'}x+=ws[i]+hg});yy+=hs[j]+cap+vg})}
+
+/* ---------- Box Seats: a field of colour for every item ---------- */
+async function boxSeats(pg,L,S,head,o){const b=area(S),cells=head?[null,...L]:L,N=cells.length,A=S.h-b.t-b.b,pad=Math.round(Math.min(S.w,S.h)*.028);let best=null;
+ for(let r=1;r<=N;r++){const lone=head&&r>1&&L.length<=6,a=lone?[1,...even(N-1,r-1).sort((p,q)=>p-q)]:even(N,r).sort((p,q)=>p-q),h0=lone?Math.max(150,A*.15):A/r,h=lone?(A-h0)/(r-1):h0,c=a[r-1],cw=S.w/c;for(const side of[0,1]){const tx=side?0:114,mh=h-2*pad-tx,mw=side?(cw-3*pad)*.5:cw-2*pad;if(mh<60||mw<60||(side?cw-3*pad-Math.min(mw,mh*.67):mw)<(side?185:200))continue;
+  const ar=L.map(d=>{const k=Math.min(mh,mw/d.r);return k*k*d.r}),sc=ar.reduce((s,v)=>s+v,0)/L.length*(side?.92:1)*(h/cw>1.9?.6:1);if(!best||sc>best.sc)best={sc,a,h,h0,side}}}
+ const{a,h:hh0,h0,side}=best;let above=[];const rows=deal(a,cells);let y=b.t;
+ for(let j=0;j<rows.length;j++){const q=rows[j],cw=S.w/q.length,h=j?hh0:h0,now=[],top=j?y:0,bot=j==rows.length-1?S.h:y+h;
+  for(let i=0;i<q.length;i++){const d=q[i],x=i*cw,f=el('div','',pg);place(f,x,top,cw+(i<q.length-1?1:0),bot-top+(j<rows.length-1?1:0));
+   if(!d){f.style.background='var(--bg)';const t=T('ser h1',pg,head,x+pad,0,cw-2*pad);let z=Math.min(96,h*.3);do{delete t.dataset.cut;t.textContent=head;z=fit(t,z,26,4,1.04)-3}while(z>=26&&H(t)>h-2*pad-38);t.style.top=y+pad+'px';const wm=T('mut',pg,'Ovation',x+pad,0);wm.style.cssText+=`;font-size:22px;line-height:1.27;top:${y+h-pad-28}px`;if(H(t)>h-2*pad-40)wm.remove();continue}
+   const p=await palette(d),u=+p.bg.match(/([\d.]+)\)$/)[1],C=+p.bg.match(/oklch\([\d.]+ ([\d.]+)/)[1],lt=o.ground=='light',dk=o.ground=='dark';
+   const near=[now[now.length-1],...above.filter(n=>n.x<x+cw-2&&n.x+n.w>x+2)].filter(Boolean),clash=n=>Math.abs((n.u-u+540)%360-180)<32,used=near.filter(clash).map(n=>n.v),v=[0,.085,-.07,.15].find(z=>!used.includes(z))??0;now.push({x,w:cw,u,v});
+   f.style.background=lt?`oklch(${.9-v*.6} ${C*.9} ${u})`:dk?`oklch(${.21+v*.6} ${C*.35} ${u})`:`oklch(${+p.bg.match(/oklch\(([\d.]+)/)[1]+.07+(v<0?v*.9:v)} ${C*1.55} ${u})`;
+   const ink=lt?`oklch(.25 .04 ${u})`:`oklch(.96 .015 ${u})`,soft=lt?`oklch(.43 .05 ${u})`:`oklch(.85 .035 ${u})`;
+   const t=T('med',pg,NUM?d.rank+'\u00a0 '+d.title:d.title,0,0,10);t.style.color=ink;let c=null;if(d.creator){c=T('mut',pg,d.creator,0,0,10);c.style.color=soft}
+   if(side){const mh=h-2*pad,hh=Math.min(mh,(cw-3*pad)*.5/d.r),w=hh*d.r,tx=x+2*pad+w,tw=cw-3*pad-w;cover(d,w,hh,pg,x+pad,y+(h-hh)/2);t.style.left=tx+'px';t.style.width=tw+'px';fit(t,Math.min(40,h*.15),MINF,Math.max(2,Math.floor((h*.6)/30)),1.15);let th=H(t);if(c){c.style.left=tx+'px';c.style.width=tw+'px';fit(c,24,MINF,2,1.27);const rm=h-2*pad-H(c)-6;if(th>rm){fit(t,Math.min(parseFloat(t.style.fontSize),30),MINF,Math.max(1,Math.floor(rm/(MINF*1.15))),1.15);if(H(t)>rm)fit(t,MINF,MINF,Math.max(1,Math.floor(rm/(MINF*1.15))),1.15);th=H(t)}th+=H(c)+6}const ty=y+(h-th)/2;t.style.top=ty+'px';if(c)c.style.top=ty+H(t)+6+'px'}
+   else{const tw=cw-2*pad;t.style.left=x+pad+'px';t.style.width=tw+'px';fit(t,28,MINF,2,1.15);let th=H(t);if(c){c.style.left=x+pad+'px';c.style.width=tw+'px';fit(c,MINF,MINF,1,1.27);th+=H(c)+2}
+    const mh=h-2*pad-114,hh=Math.min(mh,tw/d.r),w=hh*d.r,tot=hh+16+th,cy=y+(h-tot)/2;cover(d,w,hh,pg,x+(cw-w)/2,cy);t.classList.add('mid');t.style.top=cy+hh+16+'px';if(c){c.classList.add('mid');c.style.top=cy+hh+18+H(t)+'px'}}}
+  above=now;y+=h}}
+
+/* ---------- Programme: the titles are the picture. Every row is the same ---------- */
+function programme(pg,L,S,head){const b=area(S),N=L.length;let y=b.y,A=b.h;if(head){const q=topLine(pg,head,b,S.h1*.62)+S.g*.7;y+=q;A-=q}
+ const q=b.w/A,cols=N>3?Math.min(q>3.4&&N>8?4:q>2.4&&N>5?3:q>1.35?2:1,N):1,gap=b.m,cw=(b.w-gap*(cols-1))/cols,rows=Math.ceil(N/cols),rh=A/rows;
+ // one space for every cover, and covers of different shapes centred in it
+ const rs=L.map(d=>d.r),hi=Math.max(...rs),lo=Math.min(...rs),ch=Math.min(rh-(rh<110?14:28),cw*.3/Math.min(hi,lo*1.6)),sw=Math.min(ch*hi,cw*.3,hi>lo*1.6?ch*1.2:1e9),nw=NUM?58:0,tw=cw-nw-sw-28;
+ const two=rh>74&&L.some(d=>d.creator),cells=L.map((d,i)=>{const x=b.x+Math.floor(i/rows)*(cw+gap),yy=y+i%rows*rh,ln=el('div','',pg);place(ln,x,yy,cw,1);ln.style.background='var(--line)';
+  const w=Math.min(ch*d.r,sw),h=w/d.r;cover(d,w,h,pg,x+cw-sw/2-w/2,yy+(rh-h)/2);const a=rk(T('acc',pg,d.rank,x,yy)),t=T('ser',pg,d.title,x+nw,yy,tw);let m=null;if(two&&d.creator){m=T('mut',pg,d.creator,x+nw,0,tw);fit(m,Math.min(42,Math.max(26,rh*.27)),MINF,1,1.2)}return{yy,a,t,m}});
+ const ms=Math.min(...cells.filter(c=>c.m).map(c=>parseFloat(c.m.style.fontSize)));for(const c of cells)if(c.m)c.m.style.fontSize=ms+'px'; // one size for every name
+ const mh=Math.max(0,...cells.map(c=>c.m?H(c.m)+2:0)),room=rh-20-mh;
+ const size=(from,min,lines)=>{for(let fs=from;fs>=min;fs-=2){if(cells.every(c=>{c.t.style.cssText+=`;font-size:${fs}px;line-height:1.08;overflow-wrap:normal`;return c.t.scrollWidth<=c.t.clientWidth+1&&H(c.t)<=Math.min(room,fs*1.08*lines+2)}))return fs}return 0};
+ const top=Math.min(104,rh*.56);let fs=size(top,34,1)||size(Math.min(top,64),26,2);
+ if(!fs){fs=26;for(const c of cells)fit(c.t,fs,24,Math.max(1,Math.floor(room/28.1)),1.08)}
+ for(const c of cells){const s=parseFloat(c.t.style.fontSize),ty=c.yy+(rh-H(c.t)-mh)/2;c.t.style.top=ty+'px';if(c.m)c.m.style.top=ty+H(c.t)+2+'px';c.a.style.fontSize='26px';c.a.style.lineHeight=1.1;c.a.style.top=ty+s*.94-26+'px'}}
+
+/* ---------- Grand Tier: bigger the higher they rank, in tiers ---------- */
+function grandTier(pg,L,S,head){const b=area(S),N=L.length,G=Math.round(Math.min(S.w,S.h)*.022),cap=NUM?34:0;let y=b.y,A=b.h;if(head){const q=topLine(pg,head,b,S.h1,1)+S.g;y+=q;A-=q}
+ const parts=(n,lo)=>n?Array.from({length:n-lo+1},(_,i)=>lo+i).flatMap(f=>parts(n-f,f).map(s=>[f,...s])):[[]];let best=null;
+ for(const p of parts(N-1,1)){const a=[1,...p];if(a.length>6)continue;const t=deal(a,L);for(const f of[.84,.72,.62])for(const col of b.w>A*1.15?[0,1]:[0]){
+  const lim=t.map(q=>col?(A-q.length*cap-G*(q.length-1))/q.reduce((s,d)=>s+1/d.r,0):(b.w-G*(q.length-1))/sumR(q)),size=z=>{let pr=1e9;return lim.map((l,i)=>pr=Math.min(l,z*f**i,pr*.92))},full=s=>s.reduce((q,v)=>q+v+(col?0:cap),0)+G*(t.length-1),max=col?b.w:A;
+  let lo=0,hi=lim[0];for(let i=0;i<30;i++){const m=(lo+hi)/2;full(size(m))<max?lo=m:hi=m}const s=size(lo);if(s.some(v=>v<=0))continue;
+  const ar=t.flatMap((q,i)=>q.map(d=>col?s[i]*s[i]/d.r:s[i]*s[i]*d.r)),side=t.flatMap((q,i)=>q.map(d=>col?Math.min(s[i],s[i]/d.r):Math.min(s[i],s[i]*d.r)));
+  const sc=ar.reduce((x,v)=>x+v,0)/(b.w*A)-Math.max(0,1.5-ar[0]/Math.max(...ar.slice(1)))*3-Math.max(0,120-Math.min(...side))/90-Math.min(.12,Math.max(0,ar[0]/ar[1]-2.6)*.09)-(t.length<Math.min(4,Math.ceil(N/2.5))?.08:0);if(!best||sc>best.sc)best={sc,t,s,col,used:full(s)}}}
+ const{t,s,col,used}=best,num=(d,x,yy)=>{if(!NUM)return;const n=T('mut',pg,d.rank,x,yy+6);n.style.cssText+=';font-size:22px;line-height:1.27'};
+ if(col){let x=b.x+(b.w-used)/2;t.forEach((q,i)=>{const tot=q.reduce((z,d)=>z+s[i]/d.r+cap,0)+G*(q.length-1);let yy=y+(A-tot)/2;for(const d of q){const h=s[i]/d.r,c=cover(d,s[i],h,pg,x,yy);if(!i)c.classList.add('lift');num(d,x,yy+h);yy+=h+cap+G}x+=s[i]+G})}
+ else{let yy=y+(A-used)/2;t.forEach((q,i)=>{let x=(S.w-s[i]*sumR(q)-G*(q.length-1))/2;for(const d of q){const c=cover(d,s[i]*d.r,s[i],pg,x,yy);if(!i&&!cap)c.classList.add('lift');num(d,x,yy+s[i]);x+=s[i]*d.r+G}yy+=s[i]+cap+G})}}
+
+/* ---------- In the Wings: number 1 in front, the rest waiting behind it ---------- */
+function inTheWings(pg,L,S,head){const b=area(S),N=L.length,k=N-1,one=L[0];let y=b.y,A=b.h;if(head){const q=topLine(pg,head,b,S.h1)+S.g;y+=q;A-=q}
+ const up=(()=>{let sh=Math.min(130,Math.max(48,A*.46/k)),h1=A-k*sh,w1=Math.min(h1*one.r,b.w*.58);h1=w1/one.r;sh=Math.min(150,(A-h1)/k);return{sh,h1,w1,a:h1>140?w1*h1:0}})();
+ const lw=Math.min(560,Math.max(400,b.w*.25)),out=(()=>{const room=b.w-lw-56;let w1=Math.min(A*one.r,room-k*56),h1=w1/one.r,st=Math.min(A*.3,(room-w1)/k);return{st,h1,w1,a:w1>160?w1*h1:0}})();
+ if(out.a>up.a*1.05){const{st,h1,w1}=out,tot=w1+k*st+56+lw,x=b.x+Math.max(0,(b.w-tot)/2),base=Math.max(h1,Math.min(A,w1/.67)),mid=y+A/2;
+  for(let i=k;i>=0;i--){const d=L[i],h=i?Math.min(base*.965**i,(w1+i*st)/d.r,A):h1,w=h*d.r,c=cover(d,w,h,pg,x+w1+i*st-w,mid-h/2);c.classList.add('lift')}
+  [...pg.querySelectorAll('.cover')].reverse().forEach((c,i)=>c.dataset.n=i);listing(pg,L,x+w1+k*st+56,y,lw,A);return}
+ const{sh,h1,w1}=up,x=b.x,top=y+(A-h1-k*sh)/2,y1=top+k*sh,lx=x+w1+44,lw2=b.w-w1-44;
+ for(let i=k;i>=0;i--){const d=L[i],yy=y1-i*sh,w=i?Math.min(w1*.965**i,(h1+i*sh-16)*d.r):w1,h=w/d.r;cover(d,w,h,pg,x+(w1-w)/2,yy).classList.add('lift');
+  if(i){const l=el('div','',pg);place(l,x+(w1+w)/2+10,yy,b.x+b.w-x-(w1+w)/2-10,1);l.style.background='var(--line)';const nw=NUM?50:0,two=d.creator&&sh>=66,a=rk(T('acc',pg,d.rank,lx,yy+9)),t=T('med',pg,d.title,lx+nw,yy+9,lw2-nw);const rm=sh-12-(two?28:0);let s=Math.min(32,sh*.44);while((s=fit(t,s,MINF,Math.max(1,Math.floor(rm/(s*1.15))),1.15))>MINF&&H(t)>rm)delete t.dataset.cut,t.textContent=d.title,s-=2;a.style.fontSize=s+'px';a.style.lineHeight=1.15;if(two){const c=T('mut',pg,d.creator,lx+nw,yy+9+H(t),lw2-nw);fit(c,MINF,MINF,1,1.27)}}
+  else intro(pg,one,lx,yy+14,lw2,h1-14,66)}}
+const DRAW={headliner,'full-house':fullHouse,'standing-room':standingRoom,'line-up':lineUp,'box-seats':boxSeats,programme,'grand-tier':grandTier,'in-the-wings':inTheWings};
+
+/* ---------- Fonts: the first is for titles, the second for the small lines under them ---------- */
+const FONTS={original:null,caslon:['Libre Caslon','Figtree'],fraunces:['Fraunces','Figtree'],instrument:['Instrument Serif','Figtree'],figtree:['Figtree','Figtree'],outfit:['Outfit','Outfit'],grotesk:['Space Grotesk','Space Grotesk'],oswald:['Oswald','Figtree'],courier:['Courier Prime','Courier Prime']};
+async function dress(pg,name){const f=FONTS[name];if(!f)return Promise.all(['400 20px Baskervville','400 20px Figtree','500 20px Figtree','400 20px Inter','500 20px Inter'].map(x=>document.fonts.load(x)));pg.classList.add('styled');f.forEach((n,i)=>pg.style.setProperty('--f'+(i+1),`'${n}'`));await Promise.all([`400 20px '${f[0]}'`,`500 20px '${f[0]}'`,`400 20px '${f[1]}'`].map(x=>document.fonts.load(x)))}
+
+// o.bare leaves out the heading and the numbers, in the designs that work without them
+async function render(o,root=document.body){const S=SIZES[o.size||'portrait'],N=Math.min(10,o.list.length);NUM=o.num!==false&&!o.bare;const L=o.list.slice(0,N).map((d,i)=>({...d,rank:i+1}));
+ const head=o.bare?'':o.head;
  root.querySelectorAll('.page').forEach(e=>e.remove());const pg=el('div','page '+o.d,root);pg.style.width=S.w+'px';pg.style.height=S.h+'px';
  const g=o.ground,own=await palette(L[0]),pal=g=='cover'?own:g=='dark'?{bg:'#101112',text:'#ededeb',muted:'#a0a19e',line:'#fff2',accent:own.accent}:{bg:'#f6f6f4',text:'#191a1a',muted:'#686a68',line:'#0002',accent:own.deep};pg.classList.toggle('on-light',g=='light');for(const k in pal)pg.style.setProperty('--'+k,pal[k]);
- (o.d=='headliner'?headliner:fullHouse)(pg,L,S,head);return audit(pg,S,N)}
-function audit(pg,S,N){const e=[],o=pg.getBoundingClientRect(),rel=r=>({left:r.left-o.left,right:r.right-o.left,top:r.top-o.top,bottom:r.bottom-o.top}),cs=[...pg.querySelectorAll('.cover')].map(c=>rel(c.getBoundingClientRect())),ts=[...pg.querySelectorAll('[data-t]')];
+ await dress(pg,o.font);await DRAW[o.d](pg,L,S,head,o);return audit(pg,S,N,o.d)}
+function audit(pg,S,N,d){const level=['line-up','box-seats','programme','in-the-wings'].includes(d);const e=[],o=pg.getBoundingClientRect(),rel=r=>({left:r.left-o.left,right:r.right-o.left,top:r.top-o.top,bottom:r.bottom-o.top}),cs=[...pg.querySelectorAll('.cover')].map(c=>rel(c.getBoundingClientRect())),ts=[...pg.querySelectorAll('[data-t]')];
  const hit=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
  const rs=ts.map(t=>{const b=rel(t.getBoundingClientRect()),r=document.createRange();r.selectNodeContents(t);const q=rel(r.getBoundingClientRect()),i=parseFloat(getComputedStyle(t).fontSize)*.18;return t.dataset.cut?b:{left:q.left,right:q.right,top:Math.max(q.top+i,b.top),bottom:Math.min(q.bottom-i,b.bottom+2)}});
  const safeT=S.t>200?S.t-4:0,safeB=S.b>200?S.h-S.b+4:S.h;
- cs.forEach((c,i)=>{if(c.left<-1||c.right>S.w+1||c.top<safeT-1||c.bottom>safeB+1)e.push('cover outside '+(i+1));if(Math.min(c.right-c.left,c.bottom-c.top)<45)e.push('cover tiny '+(i+1));cs.slice(i+1).forEach((d,j)=>hit(c,d)&&e.push(`covers overlap ${i+1}/${i+j+2}`))});
+ cs.forEach((c,i)=>{if(c.left<-1||c.right>S.w+1||c.top<safeT-1||c.bottom>safeB+1)e.push('cover outside '+(i+1));if(Math.min(c.right-c.left,c.bottom-c.top)<(d=='programme'?34:45))e.push('cover tiny '+(i+1));if(d!='in-the-wings')cs.slice(i+1).forEach((q,j)=>hit(c,q)&&e.push(`covers overlap ${i+1}/${i+j+2}`))});
  rs.forEach((t,i)=>{const n=ts[i].textContent.slice(0,18);if(t.left<20||t.right>S.w-20||t.top<safeT||t.bottom>(S.b>200?safeB:S.h-16))e.push('text outside: '+n);if(cs.some(c=>hit(c,t)))e.push('text on cover: '+n);if(parseFloat(getComputedStyle(ts[i]).fontSize)<MINF)e.push('text small: '+n);rs.slice(i+1).forEach((u,j)=>hit(t,u)&&e.push(`text overlap: ${n} / ${ts[i+j+1].textContent.slice(0,18)}`))});
- const ar=cs.map(c=>(c.right-c.left)*(c.bottom-c.top));if(ar[0]<1.2*Math.max(...ar.slice(1)))e.push('number 1 not largest');if(cs.length!=N)e.push('cover count');if(pg.dataset.notext)e.push('no text');
+ const ar=cs.map(c=>(c.right-c.left)*(c.bottom-c.top));if(!level&&ar[0]<1.2*Math.max(...ar.slice(1)))e.push('number 1 not largest');if(cs.length!=N)e.push('cover count');if(pg.dataset.notext)e.push('no text');
  return{err:e,cut:ts.filter(t=>t.dataset.cut).length,fallback:!!+pg.dataset.fallback}}
-window.render=render;window.coverArt=(d,w,h,p)=>cover(d,w,h,p,0,0)})();
+window.render=render;window.FONTS=FONTS;window.coverArt=(d,w,h,p)=>cover(d,w,h,p,0,0)})();
