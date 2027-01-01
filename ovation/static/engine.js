@@ -20,14 +20,21 @@ function cover(d,w,h,parent,x,y){const c=el('div','cover',parent);place(c,x,y,w,
  const t=el('div','pt',c,d.title);place(t,p,p+w*.07,w-2*p);fit(t,Math.max(9,w*.17),Math.max(8,w*.075),6,1.1);
  if(d.creator){const a=el('div','pa',c,d.creator);place(a,p,0,w-2*p);fit(a,Math.max(8,w*.065),Math.max(7,w*.05),2,1.25);a.style.top='auto';a.style.bottom=p+'px'}return c}
 const pc={};
+// The ground takes the cover's own hue. When that would hide the cover's edge, it moves to the neighbouring hue on the
+// blue side, deeper or lighter, so it still belongs to the cover. edge holds the colours round the rim, as [L, a, b].
+const lab=(l,c,h)=>[l,c*Math.cos(h*Math.PI/180),c*Math.sin(h*Math.PI/180)];
+function groundFor(h,c,edge){const near=(h+(Math.sin((265-h)*Math.PI/180)<0?-45:45)+360)%360;
+ const tries=[[.27,c,h],[.22,c*1.2,near],[.36,c*1.2,near],[.15,c*.8,near],[.4,c*1.2,near]].map(g=>{const q=lab(...g),far=edge.map(e=>Math.hypot(...e.map((v,i)=>v-q[i])));
+  return{g,lost:far.filter(x=>x<.16).length/far.length,mean:far.reduce((s,x)=>s+x,0)/far.length}});
+ return(tries.find(x=>x.lost<.3)||tries.sort((a,b)=>b.mean-a.mean)[0]).g} // nothing clears a mid-dark cover fully: take the furthest
 async function palette(d){const key=d.img||'title:'+d.title;if(pc[key])return pc[key];
- const mk=(h1,h2,c=.045)=>pc[key]={deep:`oklch(.5 ${c?.12:0} ${h2})`,bg:`oklch(.27 ${c} ${h1})`,text:`oklch(.94 ${c*.55} ${h2})`,muted:`oklch(.79 ${c*.65} ${h1})`,accent:`oklch(.79 ${c?.11:0} ${h2})`,line:`oklch(.94 .02 ${h2} / .18)`};
- if(!d.img)return mk(hueOf(d),(hueOf(d)+150)%360);
+ const mk=(h1,h2,edge,c=.045)=>{const g=groundFor(h1,c,edge);return pc[key]={deep:`oklch(.5 ${c?.12:0} ${h2})`,bg:`oklch(${g[0]} ${+g[1].toFixed(3)} ${g[2]})`,text:`oklch(.94 ${c*.55} ${h2})`,muted:`oklch(.79 ${c*.65} ${h1})`,accent:`oklch(.79 ${c?.11:0} ${h2})`,line:`oklch(.94 .02 ${h2} / .18)`}};
+ if(!d.img)return mk(hueOf(d),(hueOf(d)+150)%360,[lab(.42,.075,hueOf(d))]);
  const im=new Image();im.src=d.img;await im.decode();
- const c=document.createElement('canvas');c.width=60;c.height=90;const g=c.getContext('2d');g.drawImage(im,0,0,60,90);const p=g.getImageData(0,0,60,90).data,lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,area=Array(24).fill(0),viv=Array(24).fill(0);
- for(let i=0;i<p.length;i+=4){const[R,G,B]=[lin(p[i]),lin(p[i+1]),lin(p[i+2])],l=Math.cbrt(.4122*R+.5363*G+.0514*B),m=Math.cbrt(.2119*R+.6807*G+.1074*B),s=Math.cbrt(.0883*R+.2817*G+.63*B),a=1.978*l-2.4286*m+.4506*s,b=.0259*l+.7828*m-.8087*s,C=Math.hypot(a,b),k=Math.floor(((Math.atan2(b,a)*180/Math.PI+360)%360)/15)%24;if(C>.02){area[k]+=Math.min(C,.1);viv[k]+=C>.09?C*C:0}}
- if(Math.max(...area)<5)return mk(80,80,0); // a cover with no colour gives a neutral page
- const top=a=>a.indexOf(Math.max(...a)),h1=top(area)*15+7.5,far=viv.map((v,k)=>{const q=Math.abs(k*15+7.5-h1);return Math.min(q,360-q)>=45?v:0});return mk(h1,Math.max(...far)>.25?top(far)*15+7.5:h1)}
+ const c=document.createElement('canvas');c.width=60;c.height=90;const g=c.getContext('2d');g.drawImage(im,0,0,60,90);const p=g.getImageData(0,0,60,90).data,lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,area=Array(24).fill(0),viv=Array(24).fill(0),edge=[];
+ for(let i=0;i<p.length;i+=4){const[R,G,B]=[lin(p[i]),lin(p[i+1]),lin(p[i+2])],l=Math.cbrt(.4122*R+.5363*G+.0514*B),m=Math.cbrt(.2119*R+.6807*G+.1074*B),s=Math.cbrt(.0883*R+.2817*G+.63*B),a=1.978*l-2.4286*m+.4506*s,b=.0259*l+.7828*m-.8087*s,x=i/4%60,y=i/240|0,C=Math.hypot(a,b),k=Math.floor(((Math.atan2(b,a)*180/Math.PI+360)%360)/15)%24;if(x<2||x>57||y<2||y>87)edge.push([.2105*l+.7936*m-.0041*s,a,b]);if(C>.02){area[k]+=Math.min(C,.1);viv[k]+=C>.09?C*C:0}}
+ if(Math.max(...area)<5)return mk(80,80,edge,0); // a cover with no colour gives a neutral page
+ const top=a=>a.indexOf(Math.max(...a)),h1=top(area)*15+7.5,far=viv.map((v,k)=>{const q=Math.abs(k*15+7.5-h1);return Math.min(q,360-q)>=45?v:0});return mk(h1,Math.max(...far)>.25?top(far)*15+7.5:h1,edge)}
 const T=(cls,p,t,x,y,w)=>{const e=el('div',cls,p,t);e.dataset.t='';return place(e,x,y,w)};
 
 /* ---------- Headliner ---------- */

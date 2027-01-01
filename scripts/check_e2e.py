@@ -218,6 +218,18 @@ def layouts(win) -> None:
     )
     check(f"{bad['n']} layouts fit, {bad['cut']} with shortened text {bad['out'][:6]}", not bad["out"])
     check(f"slowest layout {bad['max']} ms, under 1000", bad["max"] < 1000)
+    grounds = js(
+        win,
+        """const px=c=>{const g=document.createElement('canvas').getContext('2d');g.fillStyle=c;g.fillRect(0,0,1,1);return[...g.getImageData(0,0,1,1).data].slice(0,3)};
+        const lum=c=>px(c).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0),con=(a,b)=>{const[x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return(x+.05)/(y+.05)};
+        const out={};for(const c of['#124b50','#1b2a4a','#3a1212','#123a1e','#2b2b2b','#000000','#e8642c','#ffffff']){const img='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="${c}"/></svg>`);
+        await render({d:'headliner',size:'portrait',ground:'cover',num:true,head:'x',list:[1,2,3].map(n=>({title:'T'+n,creator:'C',note:'',r:2/3,img}))},T.q('#host'));const s=getComputedStyle(T.q('#host .page')),v=k=>s.getPropertyValue('--'+k);
+        out[c]={kept:v('bg').startsWith('oklch(0.27'),gap:Math.hypot(...px(c).map((x,i)=>x-px(v('bg'))[i])),text:Math.min(...['text','muted','accent'].map(k=>con(v(k),v('bg'))))}}T.q('#host').replaceChildren();return out""",
+    )
+    print("    " + ", ".join(f"{c} gap {g['gap']:.0f} text {g['text']:.1f}" for c, g in grounds.items()))
+    check("a dark cover stands out from its background", all(not grounds[c]["kept"] for c in ("#124b50", "#1b2a4a", "#3a1212", "#123a1e", "#2b2b2b")) and min(g["gap"] for g in grounds.values()) > 30)
+    check("a clear cover keeps its own colour behind it", grounds["#e8642c"]["kept"] and grounds["#ffffff"]["kept"])
+    check("words are readable on every background", min(g["text"] for g in grounds.values()) >= 4.5)
 
 
 trash: list[Path] = []
