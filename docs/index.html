@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<!-- Ovation's product page. Everything it needs is in this folder; its only outside request asks GitHub for the latest release -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ovation: your favourite books and films in one finished image</title>
+<meta name="description" content="Keep a list of the best books and films you finish. Ovation arranges the covers and titles into one image, ready to share. Free, for Windows, macOS and Linux.">
+<meta name="theme-color" content="#19191b">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://tariqmk.github.io/Ovation/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tariqmk.github.io/Ovation/">
+<meta property="og:title" content="Ovation">
+<meta property="og:description" content="Your favourites, in one finished image.">
+<meta property="og:image" content="https://tariqmk.github.io/Ovation/social-card.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ovation">
+<meta name="twitter:description" content="Your favourites, in one finished image.">
+<meta name="twitter:image" content="https://tariqmk.github.io/Ovation/social-card.png">
+<link rel="preload" href="fonts/Baskervville.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="icon.svg" alt="" width="28" height="28">Ovation</a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/TariqMK/Ovation">GitHub</a>
+    </nav>
+    <a class="button small" href="#download">Download</a>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero wrap" id="top">
+  <div class="intro">
+    <h1>Your favourites,<br>in one finished image</h1>
+    <div class="pitch">
+      <p>Keep a list of the best books and films you finish. Ovation arranges the covers and titles into an image that’s ready to share.</p>
+      <div class="actions">
+        <a class="button" id="hero-download" href="https://github.com/TariqMK/Ovation/releases/latest">Download Ovation</a>
+        <a class="button ghost" href="https://github.com/TariqMK/Ovation">View source</a>
+      </div>
+      <p class="meta" id="hero-meta">Free · No account · No tracking</p>
+    </div>
+  </div>
+
+  <noscript><img class="still" src="app.webp" width="1600" height="1000" alt="Ovation with a numbered list of books and films on the left, the finished image in the middle, and the designs and sizes on the right"></noscript>
+
+  <div class="app live" id="app" role="group" aria-label="A working preview of Ovation, with invented titles">
+    <div class="a-side" aria-hidden="true">
+      <div class="a-head">Lists<svg class="i" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></div>
+      <div class="a-list on"><img id="chip" src="covers/1-0.webp" alt=""><span><b>My best of 2026</b><small>10 items</small></span></div>
+      <div class="a-list"><img src="covers/2-0.webp" alt=""><span><b>Films of the summer</b><small>5 items</small></span></div>
+      <div class="a-list"><img src="covers/7-0.webp" alt=""><span><b>Books I lend to friends</b><small>5 items</small></span></div>
+      <div class="a-foot"><svg class="i" viewBox="0 0 16 16"><path d="M2 5h6M12 5h2M2 11h2M8 11h6"/><circle cx="10" cy="5" r="2"/><circle cx="6" cy="11" r="2"/></svg>Settings</div>
+    </div>
+    <div class="a-bar">
+      <button class="icon" id="undo" aria-label="Undo" disabled><svg class="i" viewBox="0 0 16 16"><path d="M5.5 3 2.5 6l3 3M2.5 6H10a3.5 3.5 0 0 1 0 7H7"/></svg></button>
+      <button class="icon" id="redo" aria-label="Redo" disabled><svg class="i" viewBox="0 0 16 16"><path d="m10.5 3 3 3-3 3M13.5 6H6a3.5 3.5 0 0 0 0 7h3"/></svg></button>
+      <span class="a-name">Ovation</span>
+      <span class="a-saved">Saved</span>
+      <a class="a-export" href="#download" title="Exporting works in the app">Export…</a>
+    </div>
+    <div class="a-edit">
+      <div class="a-title">My best of 2026</div>
+      <div class="a-search" aria-hidden="true"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>Add a book or film</div>
+      <ol class="rows" id="rows"></ol>
+    </div>
+    <div class="a-stage"><div class="shot" id="stage"></div><div class="a-cap" id="cap">1080 × 1350 px</div></div>
+    <div class="a-insp">
+      <h2>Design</h2>
+      <div class="designs">
+        <button data-set="design" data-v="headliner"><span class="shot thumb" data-design="headliner"></span>Headliner</button>
+        <button data-set="design" data-v="full-house"><span class="shot thumb" data-design="full-house"></span>Full House</button>
+      </div>
+      <h2>Background</h2>
+      <div class="seg"><button data-set="ground" data-v="cover">Cover</button><button data-set="ground" data-v="dark">Dark</button><button data-set="ground" data-v="light">Light</button></div>
+      <h2>Size</h2>
+      <div class="a-sizes">
+        <button data-set="size" data-v="portrait"><i style="width:16px;height:20px"></i><span><b>Portrait</b><small>Instagram, Facebook</small></span></button>
+        <button data-set="size" data-v="tall"><i style="width:15px;height:20px"></i><span><b>Tall</b><small>Instagram app</small></span></button>
+        <button data-set="size" data-v="square"><i style="width:20px;height:20px"></i><span><b>Square</b><small>Any feed</small></span></button>
+        <button data-set="size" data-v="story"><i style="width:12px;height:21px"></i><span><b>Story</b><small>Stories, Reels, TikTok</small></span></button>
+        <button data-set="size" data-v="pin"><i style="width:14px;height:20px"></i><span><b>Pin</b><small>Pinterest</small></span></button>
+        <button data-set="size" data-v="wide"><i style="width:22px;height:13px"></i><span><b>Landscape</b><small>Slides, desktop</small></span></button>
+      </div>
+    </div>
+  </div>
+  <p class="try live"><span class="for-mouse">Drag a title, or click one to make it number 1. Every picture on this page follows your order</span><span class="for-touch">Tap a title to make it number 1. Every picture on this page follows your order</span></p>
+  <p class="sr" id="say" aria-live="polite"></p>
+</section>
+
+<section class="facts wrap" aria-label="What to expect">
+  <div><h2>Your lists stay on your computer</h2><p>No account, no tracking, no adverts. Ovation goes online only to find titles and covers, or when you check for a new version.</p></div>
+  <div><h2>Covers are never cropped</h2><p>Tall, square or wide, each cover keeps its shape. The image is arranged around them.</p></div>
+  <div><h2>There is no Save button</h2><p>Every change is kept the moment you make it, and you can undo it.</p></div>
+</section>
+
+<section class="wrap" id="features">
+  <h2 class="title">The image is already made. <br>You just keep the list</h2>
+
+  <div class="card live">
+    <div class="text"><h3>The right size for each place</h3><p>Save one image or all six together. Each size has its own layout, so a story isn’t a stretched post.</p></div>
+    <div class="six">
+      <figure class="s-story"><div class="shot" data-size="story"></div><figcaption>Story<small>Stories, Reels, TikTok</small></figcaption></figure>
+      <div class="six-rows">
+        <div class="six-row">
+          <figure class="s-wide"><div class="shot" data-size="wide"></div><figcaption>Landscape<small>Slides, desktop</small></figcaption></figure>
+          <figure class="s-square"><div class="shot" data-size="square"></div><figcaption>Square<small>Any feed</small></figcaption></figure>
+        </div>
+        <div class="six-row">
+          <figure class="s-portrait"><div class="shot" data-size="portrait"></div><figcaption>Portrait<small>Instagram, Facebook</small></figcaption></figure>
+          <figure class="s-tall"><div class="shot" data-size="tall"></div><figcaption>Tall<small>Instagram app</small></figcaption></figure>
+          <figure class="s-pin"><div class="shot" data-size="pin"></div><figcaption>Pin<small>Pinterest</small></figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pair live">
+    <div class="card">
+      <div class="text"><h3>Good with three, good with ten</h3><p>Headliner puts number 1 on the big stage. Full House shows every cover at a good size. Both rearrange themselves as you add or remove items.</p></div>
+      <div class="two">
+        <figure><div class="shot" data-design="headliner" data-size="portrait"></div><figcaption>Headliner</figcaption></figure>
+        <figure><div class="shot" data-design="full-house" data-size="portrait"></div><figcaption>Full House</figcaption></figure>
+      </div>
+      <div class="controls">
+        <div class="step"><span id="n-label">Items on the image</span><button class="icon" id="less" aria-label="Fewer items">−</button><output id="count" aria-labelledby="n-label">10</output><button class="icon" id="more" aria-label="More items">+</button></div>
+        <button class="toggle" id="numbers" role="switch" aria-checked="true">Show numbers<i></i></button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="text"><h3>The cover you remember</h3><p>Choose the edition you own, use a picture of your own, or let Ovation make a cover from the title. The image takes its colours from number 1.</p></div>
+      <div class="cover-demo">
+        <div class="shot" data-size="portrait" data-design="headliner" data-ground="cover"></div>
+        <div class="choices" id="choices" role="group" aria-label="Cover for number 1"></div>
+      </div>
+      <p class="note" id="cover-note">A picture you choose here stays in this page</p>
+      <input type="file" id="file" accept="image/*" hidden>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div><h3>Search finds the cover</h3><p>Type a title and pick it from the results. Film search needs your own free key from TMDB.</p></div>
+    <div><h3>Nothing is left out</h3><p>If search can’t find a title, add it by hand, even offline.</p></div>
+    <div><h3>Room for the whole year</h3><p>A list holds up to 500 items. The image shows the top of it.</p></div>
+    <div><h3>Ranked, or not</h3><p>Turn the numbers off if your list isn’t a ranking.</p></div>
+    <div><h3>Three backgrounds</h3><p>Use the colours of your number 1 cover, or choose dark or light.</p></div>
+    <div><h3>A line about why</h3><p>Add a note to any item. Headliner shows the one for number 1 when there’s room.</p></div>
+    <div><h3>Straight to the clipboard</h3><p>Copy the image and paste it into another app.</p></div>
+    <div><h3>Light or dark</h3><p>The app follows your computer’s appearance.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="download">
+  <h2 class="title">Download Ovation</h2>
+  <p class="meta" id="dl-version">Free · Windows, macOS and Linux</p>
+  <div class="platforms">
+    <div class="platform" data-os="windows"><h3>Windows</h3><p class="req">Windows 11</p><a class="button ghost get" href="https://github.com/TariqMK/Ovation/releases/latest">Download for Windows</a><p class="file">.exe <span class="size"></span></p>
+      <details><summary>First time opening it? Here’s how</summary><p>Windows may show “Windows protected your PC”. Select <b>More info</b>, then <b>Run anyway</b>.</p></details></div>
+    <div class="platform" data-os="macos"><h3>macOS</h3><p class="req">Apple silicon, M1 or later</p><a class="button ghost get" href="https://github.com/TariqMK/Ovation/releases/latest">Download for macOS</a><p class="file">.zip <span class="size"></span></p>
+      <details><summary>First time opening it? Here’s how</summary><p>Ovation isn’t notarised by Apple, so macOS shows a warning. This is expected and doesn’t mean the app is harmful.</p><ol><li>Open Ovation and click <b>Done</b> on the warning.</li><li>Open <b>System Settings → Privacy &amp; Security</b>, scroll down to the message saying “Ovation” was blocked, and click <b>Open Anyway</b>.</li><li>Enter your password, then click <b>Open</b>. You only need to do this once.</li></ol></details></div>
+    <div class="platform" data-os="linux"><h3>Linux</h3><p class="req">64-bit, Ubuntu 24.04 or later, or similar</p><a class="button ghost get" href="https://github.com/TariqMK/Ovation/releases/latest">Download for Linux</a><p class="file">.tar.gz <span class="size"></span></p>
+      <details><summary>First time opening it? Here’s how</summary><p>Unpack the file, move Ovation to the folder where you want to keep it, and open it.</p></details></div>
+  </div>
+  <p class="fine">Ovation keeps your lists in an <b>Ovation-data</b> folder next to the app. If you move the app, move that folder with it. Want to build it yourself? <a href="https://github.com/TariqMK/Ovation#for-developers">See the developer notes</a>.</p>
+</section>
+
+<section class="wrap feedback">
+  <h2>Something wrong, or something missing?</h2>
+  <p><a href="https://github.com/TariqMK/Ovation/issues/new?template=bug.yml">Report a bug</a><a href="https://github.com/TariqMK/Ovation/issues/new?template=idea.yml">Suggest an idea</a></p>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="icon.svg" alt="" width="24" height="24">Ovation</a>
+    <p>The titles and covers on this page are invented. In the app, book data and covers come from Open Library. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    <nav aria-label="Footer"><a href="https://github.com/TariqMK/Ovation">GitHub</a><a href="https://github.com/TariqMK/Ovation/releases">Releases</a><a href="https://github.com/TariqMK/Ovation/issues">Issues</a></nav>
+  </div>
+</footer>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
